@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc><priority>1.0</priority></url>
+  <url><loc>/?section=guides</loc><priority>0.9</priority></url>
+  <url><loc>/?section=camp-power</loc><priority>0.9</priority></url>
+  <url><loc>/?section=palmon-combat</loc><priority>0.9</priority></url>
+  <url><loc>/?section=seasons</loc><priority>0.9</priority></url>
+  <url><loc>/?section=explorer</loc><priority>0.8</priority></url>
+  <url><loc>/?section=events</loc><priority>0.8</priority></url>
+  <url><loc>/?section=tools</loc><priority>0.8</priority></url>
+  <url><loc>/?section=bookmarks</loc><priority>0.6</priority></url>
+</urlset>

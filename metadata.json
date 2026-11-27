@@ -1,0 +1,6 @@
+{
+  "name": "Palmon Survival Companion",
+  "description": "Community-driven guide library, season roadmap, Palmon database, team builder, and daily planner for Palmon Survival.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
