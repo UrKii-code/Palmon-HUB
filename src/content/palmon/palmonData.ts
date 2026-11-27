@@ -1,24 +1,26 @@
-import { CombatTopicEntry, PalmonEntry } from '../../types/companion';
+import {
+  CombatTopicEntry,
+  PalmonEntry,
+  PalmonTeamSynergyEntry,
+  PalmonTierEntry,
+  PalmonTraitReference,
+} from '../../types/companion';
 
-export interface PalmonTierEntry {
-  palmonId: string;
-  overallTier: 'S' | 'A' | 'B' | 'Unverified';
-  pveTier: 'S' | 'A' | 'B' | 'Unverified';
-  pvpTier: 'S' | 'A' | 'B' | 'Unverified';
-  bossTier: 'S' | 'A' | 'B' | 'Unverified';
-  rationale: string;
-}
+/**
+ * Palmon Encyclopedia & Strategy Data
+ * --------------------------------------------------------------------------
+ * Add confirmed Palmon entries (target game roster: 68 Palmon across Mythic,
+ * UR, SSR, SR rarities and Unevolved / Evolution / Mega Evolution stages)
+ * directly to PALMON_DATA without changing any UI components.
+ *
+ * Content Integrity Rule:
+ * - Never invent Palmon names, skill multipliers, stats, evolution lines,
+ *   rankings, or meta teams.
+ * - Mark placeholder/unconfirmed entries with `verificationStatus: 'Sample Content'`
+ *   or `'Unverified'` and `isIncomplete: true`.
+ */
 
-export interface PalmonTraitReference {
-  id: string;
-  name: string;
-  category: 'Combat Traits' | 'Worker & Camp Traits' | 'Row Passives' | 'Element & Synergy';
-  appliesTo: string;
-  summary: string;
-  guidelines: string[];
-  verificationStatus: PalmonEntry['verificationStatus'];
-  linkedGuideId?: string;
-}
+export const PALMON_EXPECTED_ROSTER_TARGET = 68;
 
 export const PALMON_DATA: PalmonEntry[] = [
   {
@@ -26,34 +28,68 @@ export const PALMON_DATA: PalmonEntry[] = [
     name: 'Frontline Vanguard (Sample Profile)',
     rarity: 'Unverified',
     element: 'Earth',
+    evolutionStage: 'Unknown',
     role: 'Tank',
+    roles: ['Tank'],
     seasons: ['S1', 'S2', 'S3'],
     f2pUsability: 'High',
+    description:
+      'Structural role template representing a frontline defensive Palmon built to absorb opening damage and protect backline carries.',
+    roleExplanation:
+      'Tanks anchor Slots 1–2 in the Front Row, soaking targeted attacks and buying time for DPS and Support skills to cycle.',
+    suitability: {
+      pvp: 'Recommended',
+      pve: 'Recommended',
+      boss: 'Recommended',
+      camp: 'Unverified',
+    },
+    usage: {
+      pvp: 'Absorbs frontline burst damage so backline carries survive opening volleys.',
+      pve: 'Reliable wave anchor across campaign and exploration encounters.',
+      boss: 'Holds frontline aggro during sustained boss fights.',
+      camp: 'Verify whether this unit carries gathering or defensive camp station traits in-game.',
+    },
     pvpUsage: 'Absorbs frontline burst damage so backline carries survive opening volleys.',
     pveUsage: 'Reliable wave anchor across campaign and exploration encounters.',
     bossUsage: 'Holds frontline aggro during sustained boss fights.',
+    campUsage: 'Verify whether this unit carries gathering or defensive camp station traits in-game.',
     skills: [
       {
         id: 'sk-vanguard-1',
         name: 'Primary Guard Skill (Sample Slot)',
         type: 'Active',
-        description: 'Unknown exact multipliers — replace with verified in-game skill description.',
+        iconName: 'shield',
+        description:
+          'Template slot for primary mitigation or shield active skill. Replace with exact verified skill text.',
         verificationStatus: 'Sample Content',
       },
       {
         id: 'sk-vanguard-2',
         name: 'Row Defense Trait (Sample Slot)',
         type: 'Passive',
-        description: 'Unknown exact numbers — verify row target rules in-game.',
+        iconName: 'sparkles',
+        description:
+          'Template slot for row-based durability passive. Verify exact row trigger conditions in-game.',
         verificationStatus: 'Unverified',
       },
     ],
     strengths: ['Frontline survivability role template', 'Fits F2P single-squad progression'],
-    weaknesses: ['Low solo burst damage'],
+    weaknesses: ['Low solo burst damage', 'Depends on backline DPS to close fights'],
     recommendedUse: 'Front row anchor in Main Squads, PvP defense, and PvE progression.',
-    buildRecommendations: 'Prioritize defensive survivability traits once verified in-game.',
+    buildRecommendations:
+      'Prioritize defensive survivability traits (HP / Defense / Mitigation) once verified in-game.',
+    buildPriorities: [
+      'Upgrade primary survival/guard skill first.',
+      'Invest only enough to keep the frontline alive through boss/PvE waves.',
+    ],
+    upgradeAdvice: 'Keep Tank promotion roughly aligned with your main carry without starving DPS.',
+    caveats: ['Sample profile only — exact in-game Palmon name and stats are not verified.'],
     teamSynergy: 'Pairs naturally with a backline Support/Healer and primary DPS carry.',
+    recommendedTeammates: ['palmon-sample-healer', 'palmon-sample-striker'],
+    synergyRoles: ['Backline Healer / Support', 'Primary Carry DPS'],
     relatedGuideIds: ['guide-f2p-starter-blueprint', 'guide-squad-synergy-formations'],
+    source: 'PALMON HUB Role Template',
+    sources: ['PALMON HUB Role Template'],
     verificationStatus: 'Sample Content',
     isIncomplete: true,
     updatedAt: '2026-11-26',
@@ -63,27 +99,58 @@ export const PALMON_DATA: PalmonEntry[] = [
     name: 'Primary Carry Striker (Sample Profile)',
     rarity: 'Unverified',
     element: 'Fire',
+    evolutionStage: 'Unknown',
     role: 'DPS',
+    roles: ['DPS'],
     seasons: ['S1', 'S2'],
     f2pUsability: 'Medium',
+    description:
+      'Structural role template representing a backline damage carry receiving priority skill and promotion investment.',
+    roleExplanation:
+      'Primary DPS carries belong in protected Back Row slots (Slots 3–5) where they scale best from attack buffs and frontline shielding.',
+    suitability: {
+      pvp: 'Recommended',
+      pve: 'Recommended',
+      boss: 'Recommended',
+      camp: 'Unverified',
+    },
+    usage: {
+      pvp: 'Primary damage threat in backline when shielded by a tank.',
+      pve: 'Clears expedition waves quickly when paired with attack buffs.',
+      boss: 'Main damage dealer for guild rallies and boss attempts.',
+      camp: 'Unverified — check in-game station traits before assigning.',
+    },
     pvpUsage: 'Primary damage threat in backline when shielded by a tank.',
     pveUsage: 'Clears expedition waves quickly when paired with attack buffs.',
     bossUsage: 'Main damage dealer for guild rallies and boss attempts.',
+    campUsage: 'Unverified — check in-game station traits before assigning.',
     skills: [
       {
         id: 'sk-striker-1',
         name: 'Signature Attack Skill (Sample Slot)',
         type: 'Active',
-        description: 'Unknown exact scaling — replace with verified skill text in src/content/palmon/palmonData.ts.',
+        iconName: 'sword',
+        description:
+          'Template slot for main damage active skill. Replace with verified skill text in src/content/palmon/palmonData.ts.',
         verificationStatus: 'Sample Content',
       },
     ],
-    strengths: ['Concentrated damage investment target'],
+    strengths: ['Concentrated damage investment target', 'High impact across PvE and Bosses'],
     weaknesses: ['Vulnerable if frontline collapses early'],
     recommendedUse: 'Back row DPS slot in Main Team, Boss Team, and Arena.',
-    buildRecommendations: 'Prioritize offensive traits and main skill upgrades first.',
+    buildRecommendations: 'Prioritize offensive traits and main active skill upgrades first.',
+    buildPriorities: [
+      'Max signature active damage skill before secondary passives.',
+      'Protect with at least one Tank and one Support unit.',
+    ],
+    upgradeAdvice: 'Funnel primary promotion resources to one carry before building a second DPS.',
+    caveats: ['Sample profile only — verify exact scaling curves and element matchups in-game.'],
     teamSynergy: 'Synergizes with Control disruptors or defense-reducing allies.',
+    recommendedTeammates: ['palmon-sample-vanguard', 'palmon-sample-disruptor'],
+    synergyRoles: ['Frontline Tank', 'Control / Buff Support'],
     relatedGuideIds: ['guide-squad-synergy-formations'],
+    source: 'PALMON HUB Role Template',
+    sources: ['PALMON HUB Role Template'],
     verificationStatus: 'Sample Content',
     isIncomplete: true,
     updatedAt: '2026-11-26',
@@ -93,27 +160,55 @@ export const PALMON_DATA: PalmonEntry[] = [
     name: 'Grove Mender (Sample Profile)',
     rarity: 'Unverified',
     element: 'Nature',
+    evolutionStage: 'Unknown',
     role: 'Support',
+    roles: ['Support'],
     seasons: ['S1', 'S2', 'S3'],
     f2pUsability: 'High',
+    description:
+      'Structural role template representing a healing and sustain Support unit that reduces attrition across long engagements.',
+    roleExplanation:
+      'Support units stabilize frontline HP, stretch survivability in multi-wave PvE, and keep carries alive against Arena and Boss AoE.',
+    suitability: {
+      pvp: 'Recommended',
+      pve: 'Recommended',
+      boss: 'Recommended',
+      camp: 'Unverified',
+    },
+    usage: {
+      pvp: 'Extends frontline survival in prolonged Arena and PvP fights.',
+      pve: 'Reduces attrition across multi-stage PvE explorations.',
+      boss: 'Stabilizes squad HP during boss AoE phases.',
+      camp: 'Verify camp station traits in-game.',
+    },
     pvpUsage: 'Extends frontline survival in prolonged Arena and PvP fights.',
     pveUsage: 'Reduces attrition across multi-stage PvE explorations.',
     bossUsage: 'Stabilizes squad HP during boss AoE phases.',
+    campUsage: 'Verify camp station traits in-game.',
     skills: [
       {
         id: 'sk-healer-1',
         name: 'Squad Recovery Skill (Sample Slot)',
         type: 'Active',
-        description: 'Unknown exact healing % — update with verified skill values.',
+        iconName: 'heart',
+        description:
+          'Template slot for squad healing/buff skill. Update with verified healing values when confirmed.',
         verificationStatus: 'Sample Content',
       },
     ],
-    strengths: ['Versatile across PvE, PvP, and Boss modes'],
+    strengths: ['Versatile across PvE, PvP, and Boss modes', 'High value at lower investment tiers'],
     weaknesses: ['Low direct damage contribution'],
     recommendedUse: 'Back row support slot across nearly every F2P and Low Spender lineup.',
     buildRecommendations: 'Survival & skill uptime focus (verify exact trait names in-game).',
+    buildPriorities: ['Upgrade primary healing/buff skill.', 'Keep survivability adequate against backline dive.'],
+    upgradeAdvice: 'Reliable F2P anchor that typically stays useful across multiple seasons.',
+    caveats: ['Sample profile only — verify exact healing coefficients in-game.'],
     teamSynergy: 'Boosts effective HP of Tank + DPS cores.',
+    recommendedTeammates: ['palmon-sample-vanguard', 'palmon-sample-striker'],
+    synergyRoles: ['Frontline Tank', 'Carry DPS'],
     relatedGuideIds: ['guide-f2p-starter-blueprint', 'guide-squad-synergy-formations'],
+    source: 'PALMON HUB Role Template',
+    sources: ['PALMON HUB Role Template'],
     verificationStatus: 'Sample Content',
     isIncomplete: true,
     updatedAt: '2026-11-26',
@@ -123,18 +218,38 @@ export const PALMON_DATA: PalmonEntry[] = [
     name: 'Storm Disruptor (Sample Profile)',
     rarity: 'Unverified',
     element: 'Electric',
+    evolutionStage: 'Unknown',
     role: 'Control',
+    roles: ['Control'],
     seasons: ['S1', 'S2'],
     f2pUsability: 'Medium',
+    description:
+      'Structural role template representing a crowd-control unit focused on interrupting enemy skill timing.',
+    roleExplanation:
+      'Control units shine in PvP and Arena by delaying enemy burst skills, though their value drops if bosses carry crowd-control immunity.',
+    suitability: {
+      pvp: 'Recommended',
+      pve: 'Situational',
+      boss: 'Unverified',
+      camp: 'Unverified',
+    },
+    usage: {
+      pvp: 'Interrupts enemy skill timing in Arena and PvP skirmishes.',
+      pve: 'Mitigates dangerous wave attackers.',
+      boss: 'Verify whether target boss resists stun/control before slotting.',
+      camp: 'Unverified — check in-game station traits.',
+    },
     pvpUsage: 'Interrupts enemy skill timing in Arena and PvP skirmishes.',
     pveUsage: 'Mitigates dangerous wave attackers.',
     bossUsage: 'Verify whether target boss resists stun/control before slotting.',
+    campUsage: 'Unverified — check in-game station traits.',
     skills: [
       {
         id: 'sk-ctrl-1',
         name: 'Stun / Control Skill (Sample Slot)',
         type: 'Active',
-        description: 'Unknown exact stun duration/chance — verify in-game.',
+        iconName: 'zap',
+        description: 'Template slot for crowd-control active skill. Verify stun chance/duration in-game.',
         verificationStatus: 'Unverified',
       },
     ],
@@ -142,46 +257,79 @@ export const PALMON_DATA: PalmonEntry[] = [
     weaknesses: ['Lower value against CC-immune bosses'],
     recommendedUse: 'PvP & Arena tactical slot.',
     buildRecommendations: 'Speed / utility focus (verify in-game).',
+    buildPriorities: ['Check control proc reliability before investing heavy skill books.'],
+    upgradeAdvice: 'Build after your core Tank, Carry, and Support are established.',
+    caveats: ['Sample profile only — swap out for single-target DPS if boss resists stun.'],
     teamSynergy: 'Pairs with burst DPS to punish stunned targets.',
+    recommendedTeammates: ['palmon-sample-striker'],
+    synergyRoles: ['Burst DPS Carry'],
     relatedGuideIds: ['guide-squad-synergy-formations'],
+    source: 'PALMON HUB Role Template',
+    sources: ['PALMON HUB Role Template'],
     verificationStatus: 'Sample Content',
     isIncomplete: true,
     updatedAt: '2026-11-26',
   },
 ];
 
+/**
+ * Tier Rankings Data
+ * --------------------------------------------------------------------------
+ * IMPORTANT: Do not assign S/A/B/C tiers to Palmon that lack reliable ranking data.
+ * All unverified/sample profiles default cleanly to `'Unranked'`.
+ */
 export const PALMON_TIER_LIST: PalmonTierEntry[] = [
   {
     palmonId: 'palmon-sample-vanguard',
-    overallTier: 'S',
-    pveTier: 'S',
-    pvpTier: 'A',
-    bossTier: 'A',
-    rationale: 'Sample frontline Tank slot — essential anchor for F2P progression and multi-wave survival.',
+    overallTier: 'Unranked',
+    pvpTier: 'Unranked',
+    pveTier: 'Unranked',
+    bossTier: 'Unranked',
+    campTier: 'Unranked',
+    rationale:
+      'Sample frontline Tank template — awaiting verified in-game stats and community meta testing before assigning an S/A/B/C tier.',
+    source: 'Pending Community Verification',
+    updatedAt: '2026-11-27',
+    verificationStatus: 'Unverified',
   },
   {
     palmonId: 'palmon-sample-healer',
-    overallTier: 'S',
-    pveTier: 'S',
-    pvpTier: 'S',
-    bossTier: 'S',
-    rationale: 'Sample Support/Healer slot — high value across PvE, Arena, and sustained Boss phases.',
+    overallTier: 'Unranked',
+    pvpTier: 'Unranked',
+    pveTier: 'Unranked',
+    bossTier: 'Unranked',
+    campTier: 'Unranked',
+    rationale:
+      'Sample Support/Healer template — awaiting verified skill numbers and community tier consensus.',
+    source: 'Pending Community Verification',
+    updatedAt: '2026-11-27',
+    verificationStatus: 'Unverified',
   },
   {
     palmonId: 'palmon-sample-striker',
-    overallTier: 'A',
-    pveTier: 'A',
-    pvpTier: 'A',
-    bossTier: 'S',
-    rationale: 'Sample primary DPS carry slot — scales sharply once protected by a frontline Tank.',
+    overallTier: 'Unranked',
+    pvpTier: 'Unranked',
+    pveTier: 'Unranked',
+    bossTier: 'Unranked',
+    campTier: 'Unranked',
+    rationale:
+      'Sample primary DPS template — awaiting verified multiplier curves and season comparisons.',
+    source: 'Pending Community Verification',
+    updatedAt: '2026-11-27',
+    verificationStatus: 'Unverified',
   },
   {
     palmonId: 'palmon-sample-disruptor',
-    overallTier: 'B',
-    pveTier: 'B',
-    pvpTier: 'S',
-    bossTier: 'Unverified',
-    rationale: 'Sample Control/Stun slot — strong in PvP/Arena tempo; check boss CC immunity before slotting.',
+    overallTier: 'Unranked',
+    pvpTier: 'Unranked',
+    pveTier: 'Unranked',
+    bossTier: 'Unranked',
+    campTier: 'Unranked',
+    rationale:
+      'Sample Control/Stun template — awaiting verified proc rates and boss immunity checks.',
+    source: 'Pending Community Verification',
+    updatedAt: '2026-11-27',
+    verificationStatus: 'Unverified',
   },
 ];
 
@@ -190,13 +338,17 @@ export const PALMON_TRAITS: PalmonTraitReference[] = [
     id: 'trait-row-passive',
     name: 'Front-Row & Back-Row Trigger Traits',
     category: 'Row Passives',
-    appliesTo: 'Tank, Support, DPS Squad Slots',
-    summary:
-      'Many Palmon passives check whether the unit is deployed in the Front Row or Back Row—or buff adjacent allies in the same row.',
+    iconName: 'layers',
+    effectDescription:
+      'Passives that trigger based on deployment position (Front Row, Back Row, or adjacent slots).',
+    applicableSituations: 'Tank, Support, and Carry positioning across all 5-slot squads.',
+    recommendedUsage:
+      'Audit passive trigger requirements every time you swap Palmon between Front and Back rows.',
     guidelines: [
       'Verify exact row conditions inside the Palmon trait tooltip before swapping formation slots.',
       'Do not place a Back-Row-only damage buffer into a Front-Row tank slot.',
     ],
+    source: 'Community Strategy Reference',
     verificationStatus: 'Community Strategy',
     linkedGuideId: 'guide-squad-synergy-formations',
   },
@@ -204,13 +356,17 @@ export const PALMON_TRAITS: PalmonTraitReference[] = [
     id: 'trait-combat-role',
     name: 'Role-Matched Combat Traits (Attack / Defense / HP / Speed)',
     category: 'Combat Traits',
-    appliesTo: 'Main Squad, Arena & Boss Lineups',
-    summary:
-      'Match defensive mitigation traits to frontline Tanks, offensive scaling to your primary DPS carry, and skill uptime/survivability to Supports.',
+    iconName: 'sword',
+    effectDescription:
+      'Combat-oriented traits enhancing damage output, survivability, or action order depending on role.',
+    applicableSituations: 'Main Squad, Arena, PvP skirmishes, and Boss lineups.',
+    recommendedUsage:
+      'Match defensive mitigation traits to frontline Tanks, offensive scaling to your carry DPS, and uptime/survival to Supports.',
     guidelines: [
       'Exact percentage rolls and trait reroll costs vary by patch—verify inside your Palmon trait menu.',
       'Focus trait optimization on your core 5-slot squad before rolling traits on bench units.',
     ],
+    source: 'Community Strategy Reference',
     verificationStatus: 'Community Strategy',
     linkedGuideId: 'guide-power-system-breakdown',
   },
@@ -218,13 +374,17 @@ export const PALMON_TRAITS: PalmonTraitReference[] = [
     id: 'trait-camp-worker',
     name: 'Camp Worker & Station Production Traits',
     category: 'Worker & Camp Traits',
-    appliesTo: 'Camp Stations, Production & Gathering',
-    summary:
-      'Non-combat or utility Palmon with worker traits boost camp resource production, crafting speed, or gathering efficiency when assigned to stations.',
+    iconName: 'hammer',
+    effectDescription:
+      'Utility traits that boost camp resource output, production speed, or gathering efficiency when staffed.',
+    applicableSituations: 'Camp production buildings, research/worker stations, and offline income.',
+    recommendedUsage:
+      'Assign idle utility Palmon with matching station traits whenever you unlock new camp slots.',
     guidelines: [
       'Check station assignment slots after unlocking new Palmon so idle worker traits are never wasted.',
       'Exact percentage bonuses depend on Palmon rarity and trait tier—never assume unverified values.',
     ],
+    source: 'Unverified Mechanics Slot',
     verificationStatus: 'Unverified',
     linkedGuideId: 'guide-camp-hq-progression',
   },
@@ -232,15 +392,83 @@ export const PALMON_TRAITS: PalmonTraitReference[] = [
     id: 'trait-element-synergy',
     name: 'Elemental Affinity & Aura Traits',
     category: 'Element & Synergy',
-    appliesTo: 'Multi-Element & Mono-Element Squads',
-    summary:
-      'Some Palmon traits reward fielding multiple allies of the same element or countering opposing elements in PvE and Arena.',
+    iconName: 'sparkles',
+    effectDescription:
+      'Formation or unit traits that interact with same-element allies or elemental matchup advantages.',
+    applicableSituations: 'Multi-element and mono-element squad planning in PvE and Arena.',
+    recommendedUsage:
+      'Check whether fielding multiple allies of the same element activates an in-game formation bonus.',
     guidelines: [
       'Check in-game formation aura tooltips to confirm whether 3+ same-element bonuses apply.',
       'Balance elemental counter advantages against your strongest invested carry.',
     ],
+    source: 'Sample Content Template',
     verificationStatus: 'Sample Content',
     linkedGuideId: 'guide-squad-synergy-formations',
+  },
+];
+
+/**
+ * Team Synergy Data
+ * --------------------------------------------------------------------------
+ * Strictly avoid claiming unverified teams are meta.
+ * Only verified/community-documented compositions belong here; unconfirmed
+ * structural blueprints must be labeled `Sample Content`.
+ */
+export const PALMON_TEAM_SYNERGIES: PalmonTeamSynergyEntry[] = [
+  {
+    id: 'team-sample-f2p-core',
+    name: 'Balanced Role Core (Sample Structural Template)',
+    category: 'F2P Teams',
+    members: [
+      {
+        palmonId: 'palmon-sample-vanguard',
+        name: 'Frontline Tank Slot (Sample)',
+        role: 'Tank',
+        position: 'Front Row',
+        element: 'Earth',
+      },
+      {
+        palmonId: 'palmon-sample-disruptor',
+        name: 'Off-Tank / Control Slot (Sample)',
+        role: 'Control',
+        position: 'Front Row',
+        element: 'Electric',
+      },
+      {
+        palmonId: 'palmon-sample-striker',
+        name: 'Primary Carry DPS (Sample)',
+        role: 'DPS',
+        position: 'Back Row',
+        element: 'Fire',
+      },
+      {
+        palmonId: 'palmon-sample-healer',
+        name: 'Squad Healer / Support (Sample)',
+        role: 'Support',
+        position: 'Back Row',
+        element: 'Nature',
+      },
+    ],
+    formationNotes:
+      'Place durable Tank/Control units in Front Row slots and protect your primary Carry + Healer in Back Row slots. Verify every unit’s row passive trigger.',
+    mainStrategy:
+      'Focus promotion and skill investment into one core lineup rather than spreading materials thinly across multiple squads.',
+    strengths: [
+      'Clean Tank + Carry + Support role coverage',
+      'Minimizes wasted XP/skill books for F2P accounts',
+    ],
+    weaknesses: [
+      'Sample structural template — replace slots with verified Palmon once confirmed for your season',
+    ],
+    recommendedUse: 'Structural starting blueprint until verified Season 1–3 meta teams are logged.',
+    substitutions:
+      'Swap Control slot for a second DPS or sustain unit in Boss fights where enemies resist stun.',
+    spendingStrategy: 'F2P',
+    season: 'All',
+    source: 'PALMON HUB Structural Template (Not a Verified Meta Team)',
+    verificationStatus: 'Sample Content',
+    relatedGuideIds: ['guide-squad-synergy-formations', 'guide-f2p-starter-blueprint'],
   },
 ];
 

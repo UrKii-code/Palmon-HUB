@@ -184,38 +184,161 @@ export type PalmonRole =
   | 'Hybrid'
   | 'Unknown';
 
-export type PalmonRarity = 'Common' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Unverified';
+export type PalmonRarity =
+  | 'Mythic'
+  | 'UR'
+  | 'SSR'
+  | 'SR'
+  | 'Common'
+  | 'Rare'
+  | 'Epic'
+  | 'Legendary'
+  | 'Unverified';
+
+export type PalmonEvolutionStage = 'Unevolved' | 'Evolution' | 'Mega Evolution' | 'Unknown';
+
+export interface PalmonEvolutionStageNode {
+  stage: 'Unevolved' | 'Evolution' | 'Mega Evolution';
+  palmonId?: string;
+  name: string;
+  imageUrl?: string;
+  verificationStatus?: VerificationStatus;
+}
 
 export interface PalmonSkill {
   id: string;
   name: string;
   type: 'Active' | 'Passive' | 'Trait';
+  iconName?: 'sword' | 'shield' | 'sparkles' | 'heart' | 'zap';
   description: string;
+  effect?: string;
+  verifiedEffects?: string;
+  cooldownOrCost?: string;
   verificationStatus: VerificationStatus;
+}
+
+export interface PalmonSuitability {
+  pvp: 'Recommended' | 'Situational' | 'Unverified';
+  pve: 'Recommended' | 'Situational' | 'Unverified';
+  boss: 'Recommended' | 'Situational' | 'Unverified';
+  camp: 'Recommended' | 'Situational' | 'Unverified';
+}
+
+export interface PalmonUsageMap {
+  pve?: string;
+  pvp?: string;
+  boss?: string;
+  camp?: string;
 }
 
 export interface PalmonEntry {
   id: string;
   name: string;
+  image?: string;
   imageUrl?: string;
   rarity: PalmonRarity;
   element: PalmonElement;
+  evolutionStage?: PalmonEvolutionStage;
+  evolutionLine?: PalmonEvolutionStageNode[];
   role: PalmonRole;
+  roles?: PalmonRole[];
   seasons: SeasonId[];
   f2pUsability: 'High' | 'Medium' | 'Low' | 'Unverified';
+  description?: string;
+  roleExplanation?: string;
+  suitability?: PalmonSuitability;
+  usage?: PalmonUsageMap;
   pvpUsage: string;
   pveUsage: string;
   bossUsage: string;
+  campUsage?: string;
   skills: PalmonSkill[];
   strengths: string[];
   weaknesses: string[];
   recommendedUse: string;
   buildRecommendations: string;
+  buildPriorities?: string[];
+  upgradeAdvice?: string;
+  caveats?: string[];
   teamSynergy: string;
+  recommendedTeammates?: string[];
+  synergyRoles?: string[];
   relatedGuideIds: string[];
+  source?: string;
+  sources?: string[];
   verificationStatus: VerificationStatus;
   isIncomplete: boolean;
   updatedAt: string;
+}
+
+export type TierRank = 'S' | 'A' | 'B' | 'C' | 'Unranked';
+export type TierCategory = 'Overall' | 'PvP' | 'PvE' | 'Boss' | 'Camp / Worker';
+
+export interface PalmonTierEntry {
+  palmonId: string;
+  overallTier: TierRank;
+  pvpTier: TierRank;
+  pveTier: TierRank;
+  bossTier: TierRank;
+  campTier: TierRank;
+  rationale: string;
+  source: string;
+  updatedAt: string;
+  verificationStatus: VerificationStatus;
+}
+
+export type TraitCategory =
+  | 'Combat Traits'
+  | 'Worker & Camp Traits'
+  | 'Row Passives'
+  | 'Element & Synergy';
+
+export interface PalmonTraitReference {
+  id: string;
+  name: string;
+  category: TraitCategory;
+  iconName?: 'shield' | 'sword' | 'hammer' | 'sparkles' | 'layers';
+  effectDescription: string;
+  applicableSituations: string;
+  recommendedUsage: string;
+  guidelines: string[];
+  source: string;
+  verificationStatus: VerificationStatus;
+  linkedGuideId?: string;
+}
+
+export type TeamCategory =
+  | 'PvP Teams'
+  | 'PvE Teams'
+  | 'Boss Teams'
+  | 'F2P Teams'
+  | 'Beginner Teams'
+  | 'Advanced Teams';
+
+export interface TeamMemberSlot {
+  palmonId?: string;
+  name: string;
+  role: PalmonRole;
+  position: 'Front Row' | 'Back Row' | 'Flexible';
+  element?: PalmonElement;
+}
+
+export interface PalmonTeamSynergyEntry {
+  id: string;
+  name: string;
+  category: TeamCategory;
+  members: TeamMemberSlot[];
+  formationNotes: string;
+  mainStrategy: string;
+  strengths: string[];
+  weaknesses: string[];
+  recommendedUse: string;
+  substitutions: string;
+  spendingStrategy: SpendingFilter;
+  season: SeasonFilter;
+  source: string;
+  verificationStatus: VerificationStatus;
+  relatedGuideIds: string[];
 }
 
 export interface CombatTopicEntry {
@@ -399,6 +522,7 @@ export interface LocalPreferences {
   bookmarkedGuideIds: string[];
   recentlyViewedGuideIds: string[];
   savedPalmonIds: string[];
+  ownedPalmonIds?: string[];
   guideNotes: Record<string, string>;
   searchHistory: string[];
   dailyChecklist: PlannerTask[];

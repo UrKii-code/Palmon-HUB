@@ -42,6 +42,7 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
   bookmarkedGuideIds: [],
   recentlyViewedGuideIds: [],
   savedPalmonIds: [],
+  ownedPalmonIds: [],
   guideNotes: {},
   searchHistory: ['F2P', 'Headquarters', 'Realm Title', 'Season 2'],
   dailyChecklist: DEFAULT_DAILY_CHECKLIST,
@@ -75,6 +76,7 @@ function loadPreferences(): LocalPreferences {
         Array.isArray(parsed.dailyChecklist) && parsed.dailyChecklist.length > 0
           ? parsed.dailyChecklist
           : DEFAULT_PREFERENCES.dailyChecklist,
+      ownedPalmonIds: Array.isArray(parsed.ownedPalmonIds) ? parsed.ownedPalmonIds : [],
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -104,6 +106,7 @@ interface KnowledgeContextValue {
   clearAllBookmarks: () => void;
   recordGuideViewed: (guideId: string) => void;
   toggleSavePalmon: (palmonId: string) => void;
+  toggleOwnedPalmon: (palmonId: string) => void;
   setGuideNote: (guideId: string, note: string) => void;
   addSearchHistory: (term: string) => void;
   clearSearchHistory: () => void;
@@ -185,6 +188,18 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             savedPalmonIds: exists
               ? p.savedPalmonIds.filter((id) => id !== palmonId)
               : [palmonId, ...p.savedPalmonIds],
+          };
+        }),
+
+      toggleOwnedPalmon: (palmonId) =>
+        setPreferences((p) => {
+          const current = p.ownedPalmonIds || [];
+          const exists = current.includes(palmonId);
+          return {
+            ...p,
+            ownedPalmonIds: exists
+              ? current.filter((id) => id !== palmonId)
+              : [palmonId, ...current],
           };
         }),
 
