@@ -236,12 +236,14 @@ export interface PalmonEntry {
   name: string;
   image?: string;
   imageUrl?: string;
+  backgroundImageUrl?: string;
   rarity: PalmonRarity;
   element: PalmonElement;
   evolutionStage?: PalmonEvolutionStage;
   evolutionLine?: PalmonEvolutionStageNode[];
   role: PalmonRole;
   roles?: PalmonRole[];
+  formationRow?: 'Frontliner' | 'Backliner' | 'Unknown';
   seasons: SeasonId[];
   f2pUsability: 'High' | 'Medium' | 'Low' | 'Unverified';
   description?: string;

@@ -79,27 +79,27 @@ export function getRarityBadgeStyle(rarity: PalmonRarity): {
   switch (rarity) {
     case 'Mythic':
       return {
+        text: 'text-red-400',
+        border: 'border-red-500/50',
+        bg: 'bg-red-500/15',
+      };
+    case 'UR':
+      return {
         text: 'text-[#F5C76B]',
         border: 'border-[#F5C76B]/50',
         bg: 'bg-[#F5C76B]/15',
       };
-    case 'UR':
-      return {
-        text: 'text-rose-300',
-        border: 'border-rose-400/50',
-        bg: 'bg-rose-400/15',
-      };
     case 'SSR':
       return {
-        text: 'text-[#9DB8FF]',
-        border: 'border-[#9DB8FF]/50',
-        bg: 'bg-[#9DB8FF]/15',
+        text: 'text-purple-300',
+        border: 'border-purple-400/50',
+        bg: 'bg-purple-500/15',
       };
     case 'SR':
       return {
-        text: 'text-[#78E39B]',
-        border: 'border-[#78E39B]/50',
-        bg: 'bg-[#78E39B]/15',
+        text: 'text-sky-300',
+        border: 'border-sky-400/50',
+        bg: 'bg-sky-500/15',
       };
     case 'Legendary':
       return {

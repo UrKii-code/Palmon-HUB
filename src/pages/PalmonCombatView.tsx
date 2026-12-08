@@ -46,7 +46,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
     palmon,
     guides,
     preferences,
-    toggleSavePalmon,
     toggleOwnedPalmon,
   } = useCompanion();
   const { showToast } = useToast();
@@ -71,7 +70,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
     }
   }, [initialPalmonId, palmon]);
 
-  const savedPalmonIds = preferences.savedPalmonIds;
   const ownedPalmonIds = preferences.ownedPalmonIds || [];
 
   // Verified Featured Palmon: strictly gated on verified & complete entries
@@ -90,12 +88,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
     setReturnSection(originSection ?? section);
     setSelectedPalmon(unit);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleToggleSave = (id: string) => {
-    const isSaved = savedPalmonIds.includes(id);
-    toggleSavePalmon(id);
-    showToast(isSaved ? 'Removed from Favorited Palmon' : 'Added to Favorited Palmon', 'info');
   };
 
   const handleToggleOwned = (id: string) => {
@@ -137,12 +129,10 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
         unit={selectedPalmon}
         allPalmon={palmon}
         guides={guides}
-        isSaved={savedPalmonIds.includes(selectedPalmon.id)}
         isOwned={ownedPalmonIds.includes(selectedPalmon.id)}
         isCompared={compareIds.includes(selectedPalmon.id)}
         backLabel={getBackLabel(returnSection)}
         onBack={() => setSelectedPalmon(null)}
-        onToggleSave={handleToggleSave}
         onToggleOwned={handleToggleOwned}
         onToggleCompare={handleToggleCompare}
         onSelectPalmon={(nextUnit) => openPalmonProfile(nextUnit, returnSection)}
@@ -159,47 +149,63 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
+      {section === 'palmanac' ? (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSection('hub')}
+            aria-label="Back to Palmon Database"
+            className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl border border-[#343E37] bg-[#191F1B] text-[#F5F7F5] hover:bg-[#202923] hover:border-[#78E39B]/50 transition-colors shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F7F5]">
-            Palmon Database
+            Palmanac
           </h2>
-          <p className="mt-1 text-sm text-[#A6B0A8]">
-            Explore Palmon, discover their abilities, and build stronger teams.
-          </p>
         </div>
-
-        {section !== 'hub' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSection('hub')}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#343E37] bg-[#191F1B] px-3 text-xs font-medium text-[#F5F7F5] hover:bg-[#202923] whitespace-nowrap shrink-0"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Database Hub</span>
-            </button>
-
-            <div className="flex flex-wrap items-center rounded-xl border border-[#343E37] bg-[#191F1B] p-1 gap-1">
-              {SECTION_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSection(tab.id)}
-                  className={cn(
-                    'min-h-[34px] rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-                    section === tab.id
-                      ? 'bg-[#202923] text-[#78E39B]'
-                      : 'text-[#A6B0A8] hover:text-[#F5F7F5]'
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+      ) : (
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F7F5]">
+              Palmon Database
+            </h2>
+            <p className="mt-1 text-sm text-[#A6B0A8]">
+              Explore Palmon, discover their abilities, and build stronger teams.
+            </p>
           </div>
-        )}
-      </div>
+
+          {section !== 'hub' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSection('hub')}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#343E37] bg-[#191F1B] px-3 text-xs font-medium text-[#F5F7F5] hover:bg-[#202923] whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Database Hub</span>
+              </button>
+
+              <div className="flex flex-wrap items-center rounded-xl border border-[#343E37] bg-[#191F1B] p-1 gap-1">
+                {SECTION_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSection(tab.id)}
+                    className={cn(
+                      'min-h-[34px] rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
+                      section === tab.id
+                        ? 'bg-[#202923] text-[#78E39B]'
+                        : 'text-[#A6B0A8] hover:text-[#F5F7F5]'
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* HUB VIEW */}
       {section === 'hub' && (
@@ -257,7 +263,8 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                     <BookOpen className="h-5 w-5 text-[#78E39B]" />
                   </div>
                   <span className="text-xs font-medium text-[#78E39B] tabular-nums">
-                    {palmon.length} {palmon.length === 1 ? 'Entry' : 'Entries'}
+                    {palmon.filter((p) => p.verificationStatus !== 'Sample Content').length}{' '}
+                    Entries
                   </span>
                 </div>
                 <div>
@@ -265,8 +272,8 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                     Palmanac
                   </h3>
                   <p className="mt-2 text-xs sm:text-sm text-[#A6B0A8] leading-relaxed">
-                    Searchable encyclopedia with element, role, rarity, season, and mode filters
-                    plus full Palmon profiles.
+                    Searchable encyclopedia with rarity, evolution, and element filters plus full
+                    Palmon profiles.
                   </p>
                 </div>
               </div>
@@ -381,11 +388,9 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
       {section === 'palmanac' && (
         <PalmanacSection
           palmon={palmon}
-          savedPalmonIds={savedPalmonIds}
           ownedPalmonIds={ownedPalmonIds}
           compareIds={compareIds}
           onSelectPalmon={(unit) => openPalmonProfile(unit, 'palmanac')}
-          onToggleSave={handleToggleSave}
           onToggleOwned={handleToggleOwned}
           onToggleCompare={handleToggleCompare}
           onClearCompare={() => setCompareIds([])}

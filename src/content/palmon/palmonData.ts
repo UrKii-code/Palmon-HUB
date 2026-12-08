@@ -5,13 +5,13 @@ import {
   PalmonTierEntry,
   PalmonTraitReference,
 } from '../../types/companion';
+import { PALMANAC_ROSTER_ENTRIES } from './palmanacEntries';
 
 /**
  * Palmon Encyclopedia & Strategy Data
  * --------------------------------------------------------------------------
- * Add confirmed Palmon entries (target game roster: 68 Palmon across Mythic,
- * UR, SSR, SR rarities and Unevolved / Evolution / Mega Evolution stages)
- * directly to PALMON_DATA without changing any UI components.
+ * Real Palmanac entries live in `./palmanacEntries.ts` (sourced from
+ * https://www.palmonguide.com/palmanac/).
  *
  * Content Integrity Rule:
  * - Never invent Palmon names, skill multipliers, stats, evolution lines,
@@ -23,6 +23,7 @@ import {
 export const PALMON_EXPECTED_ROSTER_TARGET = 68;
 
 export const PALMON_DATA: PalmonEntry[] = [
+  ...PALMANAC_ROSTER_ENTRIES,
   {
     id: 'palmon-sample-vanguard',
     name: 'Frontline Vanguard (Sample Profile)',

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ActivityGuideEntry,
   BuildingEntry,
@@ -32,6 +32,10 @@ import {
   EVENTS_DATA,
 } from '../content/events/eventsAndActivitiesData';
 import { generateId } from '../lib/utils';
+import {
+  fetchPublicPalmanacSheetRows,
+  mergePalmanacFromSheetRows,
+} from '../lib/palmanacSheetSync';
 
 const PREFS_STORAGE_KEY = 'palmon_hub_local_prefs_v1';
 
@@ -83,8 +87,15 @@ function loadPreferences(): LocalPreferences {
   }
 }
 
+export interface PalmanacSheetSyncState {
+  status: 'idle' | 'syncing' | 'synced' | 'error';
+  lastSyncedAt: string | null;
+  syncedFormsCount: number;
+  errorMessage: string | null;
+}
+
 interface KnowledgeContextValue {
-  // Static structured content from src/content/
+  // Static structured content from src/content/ + live-synced Palmanac sheet
   guides: Guide[];
   seasons: SeasonData[];
   palmon: PalmonEntry[];
@@ -96,6 +107,8 @@ interface KnowledgeContextValue {
   explorerTopics: ExplorerTopicEntry[];
   events: GameEvent[];
   activities: ActivityGuideEntry[];
+  sheetSyncState: PalmanacSheetSyncState;
+  refreshPalmanacFromSheet: (overrideRows?: string[][]) => Promise<number>;
 
   // Local browser preferences (localStorage)
   preferences: LocalPreferences;
@@ -129,6 +142,44 @@ const CompanionContext = createContext<KnowledgeContextValue | null>(null);
 
 export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [preferences, setPreferences] = useState<LocalPreferences>(loadPreferences);
+  const [palmon, setPalmon] = useState<PalmonEntry[]>(PALMON_DATA);
+  const [sheetSyncState, setSheetSyncState] = useState<PalmanacSheetSyncState>({
+    status: 'idle',
+    lastSyncedAt: null,
+    syncedFormsCount: PALMON_DATA.filter((p) => p.verificationStatus !== 'Sample Content').length,
+    errorMessage: null,
+  });
+
+  const refreshPalmanacFromSheet = useCallback(async (overrideRows?: string[][]): Promise<number> => {
+    setSheetSyncState((prev) => ({ ...prev, status: 'syncing', errorMessage: null }));
+    try {
+      const rows = overrideRows ?? (await fetchPublicPalmanacSheetRows());
+      const merged = mergePalmanacFromSheetRows(rows, PALMON_DATA);
+      const count = merged.filter((p) => p.verificationStatus !== 'Sample Content').length;
+      setPalmon(merged);
+      setSheetSyncState({
+        status: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+        syncedFormsCount: count,
+        errorMessage: null,
+      });
+      return count;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to sync connected Google Sheet.';
+      setSheetSyncState((prev) => ({
+        ...prev,
+        status: 'error',
+        errorMessage: message,
+      }));
+      throw err;
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshPalmanacFromSheet().catch(() => {
+      // Keep bundled Palmanac fallback silently if offline or network blocked
+    });
+  }, [refreshPalmanacFromSheet]);
 
   useEffect(() => {
     try {
@@ -142,7 +193,7 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     () => ({
       guides: ALL_GUIDES,
       seasons: SEASONS_DATA,
-      palmon: PALMON_DATA,
+      palmon,
       combatTopics: COMBAT_TOPICS,
       buildings: BUILDINGS_AND_CAMP_DATA,
       powerCategories: POWER_CATEGORIES_DATA,
@@ -151,6 +202,8 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       explorerTopics: EXPLORER_TOPICS,
       events: EVENTS_DATA,
       activities: ACTIVITIES_DATA,
+      sheetSyncState,
+      refreshPalmanacFromSheet,
       preferences,
 
       setSeason: (currentSeason) => setPreferences((p) => ({ ...p, currentSeason })),
@@ -286,7 +339,7 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return { ...p, savedSquadSlots: next };
         }),
     }),
-    [preferences]
+    [palmon, sheetSyncState, refreshPalmanacFromSheet, preferences]
   );
 
   return <CompanionContext.Provider value={value}>{children}</CompanionContext.Provider>;

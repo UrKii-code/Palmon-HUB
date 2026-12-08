@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Bookmark,
   Check,
   AlertTriangle,
   Shield,
@@ -32,12 +31,10 @@ interface PalmonProfileViewProps {
   unit: PalmonEntry;
   allPalmon: PalmonEntry[];
   guides: Guide[];
-  isSaved: boolean;
   isOwned: boolean;
   isCompared: boolean;
   backLabel: string;
   onBack: () => void;
-  onToggleSave: (id: string) => void;
   onToggleOwned: (id: string) => void;
   onToggleCompare: (id: string) => void;
   onSelectPalmon: (unit: PalmonEntry) => void;
@@ -49,12 +46,10 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
   unit,
   allPalmon,
   guides,
-  isSaved,
   isOwned,
   isCompared,
   backLabel,
   onBack,
-  onToggleSave,
   onToggleOwned,
   onToggleCompare,
   onSelectPalmon,
@@ -131,6 +126,9 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
 
     allPalmon.forEach((p) => {
       if (items.length >= 4) return;
+      if (unit.verificationStatus !== 'Sample Content' && p.verificationStatus === 'Sample Content') {
+        return;
+      }
       if (p.element === unit.element && p.element !== 'Unknown') {
         addIfMatch(p, `Same Element (${p.element})`);
       } else if (p.role === unit.role && p.role !== 'Unknown') {
@@ -141,43 +139,53 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
     return items.slice(0, 4);
   }, [unit, allPalmon]);
 
-  const usageModes = [
-    {
-      key: 'pve',
-      label: 'PvE',
-      icon: Shield,
-      accent: 'text-[#78E39B]',
-      text: unit.usage?.pve || unit.pveUsage,
-      suitability: unit.suitability?.pve,
-    },
-    {
-      key: 'pvp',
-      label: 'PvP',
-      icon: Swords,
-      accent: 'text-[#9DB8FF]',
-      text: unit.usage?.pvp || unit.pvpUsage,
-      suitability: unit.suitability?.pvp,
-    },
-    {
-      key: 'boss',
-      label: 'Boss',
-      icon: Skull,
-      accent: 'text-[#F5C76B]',
-      text: unit.usage?.boss || unit.bossUsage,
-      suitability: unit.suitability?.boss,
-    },
-    {
-      key: 'camp',
-      label: 'Camp / Worker',
-      icon: Hammer,
-      accent: 'text-[#78E39B]',
-      text:
-        unit.usage?.camp ||
-        unit.campUsage ||
-        'Not available — check in-game camp station trait slots.',
-      suitability: unit.suitability?.camp,
-    },
-  ].filter((m) => Boolean(m.text));
+  const hasAnyUsageText = Boolean(
+    unit.usage?.pve ||
+      unit.pveUsage ||
+      unit.usage?.pvp ||
+      unit.pvpUsage ||
+      unit.usage?.boss ||
+      unit.bossUsage ||
+      unit.usage?.camp ||
+      unit.campUsage
+  );
+
+  const usageModes = hasAnyUsageText
+    ? [
+        {
+          key: 'pve',
+          label: 'PvE',
+          icon: Shield,
+          accent: 'text-[#78E39B]',
+          text: unit.usage?.pve || unit.pveUsage,
+          suitability: unit.suitability?.pve,
+        },
+        {
+          key: 'pvp',
+          label: 'PvP',
+          icon: Swords,
+          accent: 'text-[#9DB8FF]',
+          text: unit.usage?.pvp || unit.pvpUsage,
+          suitability: unit.suitability?.pvp,
+        },
+        {
+          key: 'boss',
+          label: 'Boss',
+          icon: Skull,
+          accent: 'text-[#F5C76B]',
+          text: unit.usage?.boss || unit.bossUsage,
+          suitability: unit.suitability?.boss,
+        },
+        {
+          key: 'camp',
+          label: 'Camp / Worker',
+          icon: Hammer,
+          accent: 'text-[#78E39B]',
+          text: unit.usage?.camp || unit.campUsage || '',
+          suitability: unit.suitability?.camp,
+        },
+      ].filter((m) => Boolean(m.text))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -222,22 +230,6 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isOwned ? 'Owned' : 'Mark Owned'}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => onToggleSave(unit.id)}
-            aria-pressed={isSaved}
-            aria-label={isSaved ? `Remove ${unit.name} from favorites` : `Favorite ${unit.name}`}
-            className={cn(
-              'min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-              isSaved
-                ? 'border-[#F5C76B] bg-[#F5C76B]/15 text-[#F5C76B]'
-                : 'border-[#343E37] bg-[#191F1B] text-[#F5F7F5] hover:bg-[#202923]'
-            )}
-          >
-            <Bookmark className={cn('h-4 w-4', isSaved && 'fill-current')} aria-hidden="true" />
-            <span>{isSaved ? 'Favorited' : 'Favorite'}</span>
-          </button>
         </div>
       </div>
 
@@ -247,10 +239,21 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
           {/* Artwork / Missing Artwork Placeholder */}
           <div
             className={cn(
-              'h-28 w-28 sm:h-32 sm:w-32 rounded-2xl border border-[#343E37] overflow-hidden shrink-0 bg-gradient-to-br flex items-center justify-center',
+              'relative h-28 w-28 sm:h-32 sm:w-32 rounded-2xl border border-[#343E37] overflow-hidden shrink-0 bg-gradient-to-br flex items-center justify-center',
               getElementBackdropGradient(unit.element)
             )}
           >
+            {unit.backgroundImageUrl && (
+              <img
+                src={unit.backgroundImageUrl}
+                alt=""
+                aria-hidden="true"
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover opacity-85"
+              />
+            )}
             {heroImageUrl && !heroImgError ? (
               <img
                 src={heroImageUrl}
@@ -259,10 +262,10 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgError(true)}
-                className="h-full w-full object-cover"
+                className="relative z-[1] h-full w-full object-contain p-1.5"
               />
             ) : (
-              <div className="flex flex-col items-center justify-center gap-1.5 px-2 text-center">
+              <div className="relative z-[1] flex flex-col items-center justify-center gap-1.5 px-2 text-center">
                 <PalmonElementIcon element={unit.element} className="h-8 w-8" />
                 <span className="inline-flex items-center gap-1 text-[10px] text-[#A6B0A8]/85">
                   <ImageOff className="h-3 w-3" aria-hidden="true" />
@@ -301,6 +304,12 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
             </h3>
 
             <p className="text-xs text-[#A6B0A8] tabular-nums">
+              {unit.formationRow && unit.formationRow !== 'Unknown' ? (
+                <>
+                  Position: <span className="text-[#F5F7F5]">{unit.formationRow}</span>
+                  <span aria-hidden="true"> · </span>
+                </>
+              ) : null}
               Role: <span className="text-[#F5F7F5]">{rolesDisplay}</span>
               <span aria-hidden="true"> · </span>
               Seasons:{' '}
@@ -319,9 +328,9 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
           <div className="rounded-xl border border-[#F5C76B]/40 bg-[#F5C76B]/10 p-3.5 flex items-start gap-2.5 text-xs text-[#F5C76B]">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Incomplete / Unverified Entry: Missing fields are labeled Unknown, Unverified, or Not
-              available rather than guessed. Update confirmed details in{' '}
-              <code className="font-mono">src/content/palmon/palmonData.ts</code>.
+              Partial Palmanac Entry: Verified roster details (rarity, element, evolution stage,
+              and formation position) are shown; unconfirmed skills, seasons, and mode ratings are
+              marked Not available rather than guessed.
             </span>
           </div>
         )}
@@ -365,6 +374,12 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
             <div>
               <dt className="text-[#A6B0A8]">F2P Usability</dt>
               <dd className="mt-0.5 font-semibold text-[#F5C76B]">{unit.f2pUsability}</dd>
+            </div>
+            <div>
+              <dt className="text-[#A6B0A8]">Formation Row</dt>
+              <dd className="mt-0.5 font-semibold text-[#F5F7F5]">
+                {unit.formationRow || 'Unknown'}
+              </dd>
             </div>
             <div>
               <dt className="text-[#A6B0A8]">Seasons</dt>
@@ -525,9 +540,9 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
       </section>
 
       {/* 5. Usage */}
-      {usageModes.length > 0 && (
-        <section className="space-y-3">
-          <h4 className="font-display text-lg font-bold text-[#F5F7F5]">Usage</h4>
+      <section className="space-y-3">
+        <h4 className="font-display text-lg font-bold text-[#F5F7F5]">Usage</h4>
+        {usageModes.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {usageModes.map((mode) => {
               const Icon = mode.icon;
@@ -552,8 +567,12 @@ export const PalmonProfileView: React.FC<PalmonProfileViewProps> = ({
               );
             })}
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-6 text-xs text-[#A6B0A8]">
+            Mode usage ratings (PvE, PvP, Boss, Camp) are not yet available for this Palmon.
+          </div>
+        )}
+      </section>
 
       {/* 6. Strengths & Weaknesses (Only shown when verified information exists) */}
       <section className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-6 space-y-4">

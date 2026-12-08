@@ -11,18 +11,20 @@ import {
   Users,
   Compass,
   Info,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { useCompanion } from '../context/CompanionContext';
 import { useToast } from '../context/ToastContext';
 import { NavRoute, PlannerTask } from '../types/companion';
 import { PalmonAvatar } from '../components/common/PalmonAvatar';
+import { GoogleSheetsSyncPanel } from '../components/tools/GoogleSheetsSyncPanel';
 import { cn, getNextServerReset } from '../lib/utils';
 
 interface ToolsViewProps {
   onNavigate: (route: NavRoute, id?: string) => void;
 }
 
-type ToolTab = 'checklist' | 'timer' | 'power' | 'compare' | 'squad' | 'season-prep';
+type ToolTab = 'checklist' | 'timer' | 'power' | 'compare' | 'squad' | 'season-prep' | 'sheets';
 
 export const ToolsView: React.FC<ToolsViewProps> = ({ onNavigate }) => {
   const {
@@ -159,6 +161,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({ onNavigate }) => {
           { id: 'compare', label: 'Palmon & Title Compare', icon: Scale },
           { id: 'squad', label: 'Squad Role Planner', icon: Users },
           { id: 'season-prep', label: 'Season Prep', icon: Compass },
+          { id: 'sheets', label: 'Google Sheets Sync', icon: FileSpreadsheet },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -774,6 +777,9 @@ export const ToolsView: React.FC<ToolsViewProps> = ({ onNavigate }) => {
           </div>
         </div>
       )}
+
+      {/* Optional Google Sheets Sync */}
+      {tab === 'sheets' && <GoogleSheetsSyncPanel />}
     </div>
   );
 };
