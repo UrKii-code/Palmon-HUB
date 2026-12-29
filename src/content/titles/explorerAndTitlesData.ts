@@ -1,63 +1,7 @@
 import { ExplorerTopicEntry, TitleEntry } from '../../types/companion';
+import { SHEET_TITLES_DATA } from './titlesEntries';
 
-export const TITLES_DATA: TitleEntry[] = [
-  {
-    id: 'title-builder-sample',
-    name: 'Master Builder / Architect (Sample Title Slot)',
-    category: 'Realm Title',
-    season: 'All',
-    source: 'Server / Realm Leadership Rotation (Verify in-game name)',
-    description: 'Temporary realm-granted title used right before starting high-timer Camp Headquarters or building upgrades.',
-    requirements: 'Controlled by server/temple ruler or automated title queue (varies by server).',
-    benefits: 'Construction speed bonus (exact % unverified — do not assume; check in-game tooltip).',
-    duration: 'Temporary / Rotational',
-    howToObtain: 'Request via your server’s title queue or diplomatic channel before tapping Upgrade.',
-    tips: 'Always equip BEFORE tapping Upgrade—construction buffs snapshot at build start.',
-    verificationStatus: 'Sample Content',
-  },
-  {
-    id: 'title-scholar-sample',
-    name: 'Chief Scholar / Researcher (Sample Title Slot)',
-    category: 'Realm Title',
-    season: 'All',
-    source: 'Server / Realm Leadership Rotation (Verify in-game name)',
-    description: 'Temporary realm title requested prior to launching multi-day Technology research.',
-    requirements: 'Granted via server ruler or title queue.',
-    benefits: 'Research speed bonus (exact % unverified — verify in-game).',
-    duration: 'Temporary / Rotational',
-    howToObtain: 'Apply through realm title system before starting research.',
-    tips: 'Release or pass the title promptly if your server uses a shared timer queue.',
-    verificationStatus: 'Sample Content',
-  },
-  {
-    id: 'title-war-sample',
-    name: 'Vanguard Commander / Marshal (Sample Title Slot)',
-    category: 'Guild / War Title',
-    season: 'All',
-    source: 'Realm or Temple War System',
-    description: 'Combat-focused title used during Guild War, Temple captures, or heavy rally pushes.',
-    requirements: 'Assigned by realm/guild leadership or event rank (verify in-game).',
-    benefits: 'Combat / march stat bonus (exact values unverified).',
-    duration: 'Temporary / Event Window',
-    howToObtain: 'Coordinated through alliance or server leadership during war windows.',
-    tips: 'Compare combat vs economy titles inside Tools -> Title Comparison.',
-    verificationStatus: 'Unverified',
-  },
-  {
-    id: 'title-explorer-sample',
-    name: 'Frontier Pathfinder (Sample Title Slot)',
-    category: 'Explorer Title',
-    season: 'S1',
-    source: 'Exploration / Milestone Progression',
-    description: 'Placeholder entry for permanent or seasonal exploration milestone titles.',
-    requirements: 'Unknown — enter verified map/radar unlock criteria.',
-    benefits: 'Unknown exact modifiers — verify in-game.',
-    duration: 'Verify whether permanent or seasonal',
-    howToObtain: 'Unlock through Explorer map milestones (verify in-game).',
-    tips: 'Check whether passive title bonuses apply even when another title is displayed.',
-    verificationStatus: 'Unverified',
-  },
-];
+export const TITLES_DATA: TitleEntry[] = SHEET_TITLES_DATA;
 
 export const EXPLORER_TOPICS: ExplorerTopicEntry[] = [
   {

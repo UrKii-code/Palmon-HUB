@@ -1,11 +1,9 @@
 import React from 'react';
-import { Bookmark, Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 import { Guide } from '../../types/companion';
-import { useCompanion } from '../../context/CompanionContext';
-import { useToast } from '../../context/ToastContext';
 import { ResilientImage } from '../common/ResilientImage';
 import { MEDIA_ASSETS } from '../../content/media';
-import { cn, formatDateShort, getVerificationTextTone } from '../../lib/utils';
+import { formatDateShort, getVerificationTextTone } from '../../lib/utils';
 
 interface GuideCardProps {
   guide: Guide;
@@ -13,19 +11,7 @@ interface GuideCardProps {
 }
 
 export const GuideCard: React.FC<GuideCardProps> = ({ guide, onSelect }) => {
-  const { preferences, toggleBookmarkGuide } = useCompanion();
-  const { showToast } = useToast();
-  const isBookmarked = preferences.bookmarkedGuideIds.includes(guide.id);
   const thumbnail = guide.heroImage || guide.images[0]?.url || MEDIA_ASSETS.fieldGuide;
-
-  const handleBookmark = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    toggleBookmarkGuide(guide.id);
-    showToast(
-      isBookmarked ? 'Removed from Bookmarks' : 'Saved to Bookmarks (this browser)',
-      'info'
-    );
-  };
 
   return (
     <article
@@ -48,25 +34,14 @@ export const GuideCard: React.FC<GuideCardProps> = ({ guide, onSelect }) => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111512]/80 via-transparent to-transparent pointer-events-none" />
 
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-          {guide.images.length > 0 && (
+        {guide.images.length > 0 && (
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-lg bg-[#111512]/85 px-2 py-1 text-[11px] font-medium text-[#F5F7F5] tabular-nums">
               <ImageIcon className="h-3 w-3 text-[#78E39B]" />
               {guide.images.length}
             </span>
-          )}
-          <button
-            type="button"
-            onClick={handleBookmark}
-            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark guide'}
-            className={cn(
-              'min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-[#111512]/85 transition-colors',
-              isBookmarked ? 'text-[#F5C76B]' : 'text-[#F5F7F5] hover:text-[#78E39B]'
-            )}
-          >
-            <Bookmark className={cn('h-4 w-4', isBookmarked && 'fill-current')} />
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 p-4 flex flex-col justify-between gap-3">

@@ -90,7 +90,7 @@ export const CAMP_AND_POWER_GUIDES: Guide[] = [
     linkedPalmonIds: [],
     linkedBuildingIds: ['bldg-hq', 'bldg-research', 'bldg-production'],
     linkedEventIds: [],
-    linkedTitleIds: ['title-builder-sample'],
+    linkedTitleIds: ['title-architect'],
     heroImage: MEDIA_ASSETS.heroCamp,
     images: [],
     publishedAt: '2026-11-14',

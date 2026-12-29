@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  Bookmark,
   ZoomIn,
   AlertTriangle,
   CheckCircle2,
@@ -26,8 +25,7 @@ interface GuideDetailViewProps {
 }
 
 export const GuideDetailView: React.FC<GuideDetailViewProps> = ({ guideId, onNavigate }) => {
-  const { guides, preferences, toggleBookmarkGuide, setGuideNote, recordGuideViewed } =
-    useCompanion();
+  const { guides, preferences, setGuideNote, recordGuideViewed } = useCompanion();
   const { showToast } = useToast();
 
   const guide = guides.find((g) => g.id === guideId);
@@ -62,7 +60,6 @@ export const GuideDetailView: React.FC<GuideDetailViewProps> = ({ guideId, onNav
     );
   }
 
-  const isBookmarked = preferences.bookmarkedGuideIds.includes(guide.id);
   const sortedImages = [...guide.images].sort((a, b) => a.order - b.order);
   const activeImage = sortedImages[activeImgIndex] || sortedImages[0];
 
@@ -191,26 +188,6 @@ export const GuideDetailView: React.FC<GuideDetailViewProps> = ({ guideId, onNav
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Guide Library</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            toggleBookmarkGuide(guide.id);
-            showToast(
-              isBookmarked ? 'Bookmark removed' : 'Bookmarked in this browser',
-              'info'
-            );
-          }}
-          className={cn(
-            'min-h-[40px] inline-flex items-center gap-2 rounded-xl border px-3.5 text-xs font-medium transition-colors',
-            isBookmarked
-              ? 'border-[#F5C76B] bg-[#F5C76B]/15 text-[#F5C76B]'
-              : 'border-[#343E37] bg-[#191F1B] text-[#F5F7F5] hover:bg-[#202923]'
-          )}
-        >
-          <Bookmark className={cn('h-4 w-4', isBookmarked && 'fill-current')} />
-          <span>{isBookmarked ? 'Bookmarked' : 'Bookmark Guide'}</span>
         </button>
       </div>
 

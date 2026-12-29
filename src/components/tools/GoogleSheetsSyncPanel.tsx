@@ -43,6 +43,12 @@ import {
   CONNECTED_PALMANAC_SPREADSHEET_ID,
   isPalmanacFormatRows,
 } from '../../lib/palmanacSheetSync';
+import {
+  CONNECTED_TITLES_SHEET_URL,
+  CONNECTED_TRAITS_SHEET_URL,
+  isTitlesFormatRows,
+} from '../../lib/titlesSheetSync';
+import { isTraitsFormatRows } from '../../lib/traitsSheetSync';
 import { cn } from '../../lib/utils';
 
 type ExportDataset =
@@ -57,7 +63,12 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
     palmon,
     preferences,
     sheetSyncState,
+    titlesSyncState,
+    traitsSyncState,
+    traitsSheetRowsCount,
     refreshPalmanacFromSheet,
+    refreshTitlesFromSheet,
+    refreshTraitsFromSheet,
     addChecklistTask,
   } = useCompanion();
   const { showToast, confirmAction } = useToast();
@@ -210,8 +221,15 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
 
   const handleRefreshConnectedPalmanac = async () => {
     try {
-      const count = await refreshPalmanacFromSheet();
-      showToast(`Palmanac synced from connected Google Sheet (${count} forms)`, 'success');
+      const [palCount, titleCount, traitCount] = await Promise.all([
+        refreshPalmanacFromSheet(),
+        refreshTitlesFromSheet(),
+        refreshTraitsFromSheet(),
+      ]);
+      showToast(
+        `Synced ${palCount} Palmanac forms, ${titleCount} titles, and ${traitCount} traits from Google Sheet`,
+        'success'
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to sync connected Google Sheet.';
       showToast(msg, 'error');
@@ -454,6 +472,24 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
     showToast(`Applied ${count} Palmanac forms from "${selectedTab}"`, 'success');
   };
 
+  const handleSyncTitlesFromActiveTab = async () => {
+    if (!isTitlesFormatRows(sheetRows)) {
+      showToast('This tab does not have Titles columns (categories, title, description, effect)', 'warning');
+      return;
+    }
+    const count = await refreshTitlesFromSheet(sheetRows);
+    showToast(`Applied ${count} titles from "${selectedTab}"`, 'success');
+  };
+
+  const handleSyncTraitsFromActiveTab = async () => {
+    if (!isTraitsFormatRows(sheetRows)) {
+      showToast('This tab does not have Traits columns (categories, traits, effect, rarity)', 'warning');
+      return;
+    }
+    const count = await refreshTraitsFromSheet(sheetRows);
+    showToast(`Applied ${count} traits from "${selectedTab}"`, 'success');
+  };
+
   const handleImportChecklistRows = () => {
     if (sheetRows.length === 0) {
       showToast('No rows available in this tab to import', 'warning');
@@ -489,6 +525,14 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
     ? CONNECTED_PALMANAC_SHEET_URL
     : undefined;
 
+  const isAnySyncing =
+    sheetSyncState.status === 'syncing' ||
+    titlesSyncState.status === 'syncing' ||
+    traitsSyncState.status === 'syncing';
+
+  const latestSyncTime =
+    traitsSyncState.lastSyncedAt || titlesSyncState.lastSyncedAt || sheetSyncState.lastSyncedAt;
+
   const connectedSheetCard = (
     <div className="rounded-2xl border border-[#78E39B]/35 bg-[#191F1B] p-5 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-start gap-3 min-w-0">
@@ -497,16 +541,16 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
         </div>
         <div className="min-w-0 space-y-1">
           <p className="text-xs font-semibold text-[#78E39B]">
-            Connected Palmanac Google Sheet
+            Connected Palmon Database Google Sheet
           </p>
           <p className="text-sm font-medium text-[#F5F7F5]">
-            Live Palmanac Roster Sync ({sheetSyncState.syncedFormsCount} forms loaded)
+            palmanac ({sheetSyncState.syncedFormsCount} forms) · titles ({titlesSyncState.syncedTitlesCount} entries) · traits ({traitsSyncState.syncedTraitsCount || traitsSheetRowsCount} entries)
           </p>
           <p className="text-[11px] text-[#A6B0A8] tabular-nums">
-            {sheetSyncState.status === 'syncing'
+            {isAnySyncing
               ? 'Syncing latest rows from Google Sheet...'
-              : sheetSyncState.lastSyncedAt
-                ? `Last synced ${new Date(sheetSyncState.lastSyncedAt).toLocaleTimeString()}`
+              : latestSyncTime
+                ? `Last synced ${new Date(latestSyncTime).toLocaleTimeString()}`
                 : 'Using bundled snapshot'}
           </p>
         </div>
@@ -516,14 +560,38 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => void handleRefreshConnectedPalmanac()}
-          disabled={sheetSyncState.status === 'syncing'}
+          disabled={isAnySyncing}
           className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#78E39B]/50 bg-[#202923] px-3.5 text-xs font-semibold text-[#78E39B] hover:border-[#78E39B] disabled:opacity-50"
         >
           <RefreshCw
-            className={cn('h-3.5 w-3.5', sheetSyncState.status === 'syncing' && 'animate-spin')}
+            className={cn('h-3.5 w-3.5', isAnySyncing && 'animate-spin')}
           />
-          <span>Refresh Palmanac</span>
+          <span>Refresh All Tabs</span>
         </button>
+
+        {isSafeHttpsUrl(CONNECTED_TITLES_SHEET_URL) && (
+          <a
+            href={CONNECTED_TITLES_SHEET_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#343E37] bg-[#202923] px-3.5 text-xs font-semibold text-[#9DB8FF] hover:border-[#9DB8FF]/50"
+          >
+            <span>Open Titles Tab</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+
+        {isSafeHttpsUrl(CONNECTED_TRAITS_SHEET_URL) && (
+          <a
+            href={CONNECTED_TRAITS_SHEET_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#343E37] bg-[#202923] px-3.5 text-xs font-semibold text-[#9DB8FF] hover:border-[#9DB8FF]/50"
+          >
+            <span>Open Traits Tab</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
 
         {safeConnectedSheetUrl && (
           <a
@@ -626,6 +694,8 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
     ? activeSheet.spreadsheetUrl
     : undefined;
   const tabIsPalmanacFormat = isPalmanacFormatRows(sheetRows);
+  const tabIsTitlesFormat = isTitlesFormatRows(sheetRows);
+  const tabIsTraitsFormat = isTraitsFormatRows(sheetRows);
 
   return (
     <div className="space-y-6">
@@ -821,6 +891,28 @@ export const GoogleSheetsSyncPanel: React.FC = () => {
                       >
                         <Database className="h-3.5 w-3.5" />
                         <span>Apply to Palmanac</span>
+                      </button>
+                    )}
+
+                    {tabIsTitlesFormat && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSyncTitlesFromActiveTab()}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#9DB8FF]/60 bg-[#202923] px-3 text-xs font-semibold text-[#9DB8FF] hover:border-[#9DB8FF]"
+                      >
+                        <Database className="h-3.5 w-3.5" />
+                        <span>Apply to Titles</span>
+                      </button>
+                    )}
+
+                    {tabIsTraitsFormat && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSyncTraitsFromActiveTab()}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[#9DB8FF]/60 bg-[#202923] px-3 text-xs font-semibold text-[#9DB8FF] hover:border-[#9DB8FF]"
+                      >
+                        <Database className="h-3.5 w-3.5" />
+                        <span>Apply to Traits</span>
                       </button>
                     )}
 

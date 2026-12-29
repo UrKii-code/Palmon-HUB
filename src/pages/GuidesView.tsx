@@ -1,5 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Building2,
+  Compass,
+  Map,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useCompanion } from '../context/CompanionContext';
 import {
   DifficultyLevel,
@@ -7,15 +15,35 @@ import {
   GuideType,
   NavRoute,
   SeasonFilter,
-  SpendingFilter,
+  SeasonId,
 } from '../types/companion';
 import { GuideCard } from '../components/guides/GuideCard';
+import { SeasonsView } from './SeasonsView';
+import { CampPowerView } from './CampPowerView';
+import { ExplorerView } from './ExplorerView';
 import { cn } from '../lib/utils';
+
+export type GuidesSectionTab = 'library' | 'seasons' | 'camp-power' | 'explorer';
 
 interface GuidesViewProps {
   onNavigate: (route: NavRoute, id?: string) => void;
+  initialSection?: GuidesSectionTab;
   initialCategory?: 'All' | GuideCategory;
+  initialSeason?: SeasonId;
+  initialTitleId?: string | null;
 }
+
+const GUIDE_SECTION_TABS: Array<{
+  id: GuidesSectionTab;
+  route: NavRoute;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'library', route: 'guides', label: 'Guide Library', icon: BookOpen },
+  { id: 'seasons', route: 'seasons', label: 'Season Guides', icon: Compass },
+  { id: 'camp-power', route: 'camp-power', label: 'Camp & Power', icon: Building2 },
+  { id: 'explorer', route: 'explorer', label: 'Explorer & Titles', icon: Map },
+];
 
 const CATEGORIES: Array<'All' | GuideCategory> = [
   'All',
@@ -50,17 +78,27 @@ const GUIDE_TYPES: Array<'All' | GuideType> = [
   'Checklist',
 ];
 
-export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCategory = 'All' }) => {
-  const { guides, palmon, buildings, events, titles, preferences } = useCompanion();
+export const GuidesView: React.FC<GuidesViewProps> = ({
+  onNavigate,
+  initialSection = 'library',
+  initialCategory = 'All',
+  initialSeason,
+  initialTitleId,
+}) => {
+  const { guides, palmon, buildings, events, titles } = useCompanion();
 
+  const [activeTab, setActiveTab] = useState<GuidesSectionTab>(initialSection);
   const [query, setQuery] = useState('');
   const [season, setSeason] = useState<SeasonFilter>('All');
-  const [spending, setSpending] = useState<SpendingFilter>('All');
   const [category, setCategory] = useState<'All' | GuideCategory>(initialCategory);
   const [difficulty, setDifficulty] = useState<'All' | DifficultyLevel>('All');
   const [guideType, setGuideType] = useState<'All' | GuideType>('All');
-  const [sortBy, setSortBy] = useState<'updated' | 'title' | 'bookmarked'>('updated');
+  const [sortBy, setSortBy] = useState<'updated' | 'title'>('updated');
   const [showFilters, setShowFilters] = useState(true);
+
+  useEffect(() => {
+    setActiveTab(initialSection);
+  }, [initialSection]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -68,8 +106,6 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
     return guides
       .filter((g) => {
         if (season !== 'All' && g.season !== 'All' && g.season !== season) return false;
-        if (spending !== 'All' && g.spendingStrategy !== 'All' && g.spendingStrategy !== spending)
-          return false;
         if (category !== 'All' && g.category !== category) return false;
         if (difficulty !== 'All' && g.difficulty !== difficulty) return false;
         if (guideType !== 'All' && g.guideType !== guideType) return false;
@@ -117,11 +153,6 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
       })
       .sort((a, b) => {
         if (sortBy === 'title') return a.title.localeCompare(b.title);
-        if (sortBy === 'bookmarked') {
-          const aSaved = preferences.bookmarkedGuideIds.includes(a.id) ? 1 : 0;
-          const bSaved = preferences.bookmarkedGuideIds.includes(b.id) ? 1 : 0;
-          if (aSaved !== bSaved) return bSaved - aSaved;
-        }
         return b.updatedAt.localeCompare(a.updatedAt);
       });
   }, [
@@ -132,18 +163,15 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
     titles,
     query,
     season,
-    spending,
     category,
     difficulty,
     guideType,
     sortBy,
-    preferences.bookmarkedGuideIds,
   ]);
 
   const clearFilters = () => {
     setQuery('');
     setSeason('All');
-    setSpending('All');
     setCategory('All');
     setDifficulty('All');
     setGuideType('All');
@@ -152,27 +180,74 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-[#F5F7F5]">Global Guide Library</h2>
-          <p className="mt-1 text-sm text-[#A6B0A8]">
-            Filter by season, spending strategy, category, difficulty, or search across guide text
-            and transcribed images.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowFilters((s) => !s)}
-          className="min-h-[40px] inline-flex items-center gap-2 rounded-xl border border-[#343E37] bg-[#191F1B] px-3.5 text-xs font-medium text-[#F5F7F5] hover:bg-[#202923] self-start sm:self-auto"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[#78E39B]" />
-          <span>{showFilters ? 'Hide Filters' : 'Show Filters'}</span>
-        </button>
+      {/* Guides Sub-Navigation Bar */}
+      <div
+        role="tablist"
+        aria-label="Guides sections"
+        className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#343E37] bg-[#191F1B] p-1.5"
+      >
+        {GUIDE_SECTION_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => {
+                setActiveTab(tab.id);
+                onNavigate(tab.route);
+              }}
+              className={cn(
+                'min-h-[40px] inline-flex items-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+                isActive
+                  ? 'bg-[#202923] text-[#78E39B] border border-[#343E37]'
+                  : 'text-[#A6B0A8] hover:text-[#F5F7F5] border border-transparent'
+              )}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Search & Multi-Filters */}
-      <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-4 space-y-4">
+      {activeTab === 'seasons' && (
+        <SeasonsView onNavigate={onNavigate} initialSeason={initialSeason} />
+      )}
+
+      {activeTab === 'camp-power' && <CampPowerView onNavigate={onNavigate} />}
+
+      {activeTab === 'explorer' && (
+        <ExplorerView onNavigate={onNavigate} initialTitleId={initialTitleId} />
+      )}
+
+      {activeTab === 'library' && (
+        <>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#F5F7F5]">
+                Global Guide Library
+              </h2>
+              <p className="mt-1 text-sm text-[#A6B0A8]">
+                Filter by season, category, difficulty, or search across guide text and transcribed
+                images.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((s) => !s)}
+              className="min-h-[40px] inline-flex items-center gap-2 rounded-xl border border-[#343E37] bg-[#191F1B] px-3.5 text-xs font-medium text-[#F5F7F5] hover:bg-[#202923] self-start sm:self-auto"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#78E39B]" />
+              <span>{showFilters ? 'Hide Filters' : 'Show Filters'}</span>
+            </button>
+          </div>
+
+          {/* Search & Multi-Filters */}
+          <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-4 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A6B0A8]" />
@@ -188,18 +263,17 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
           <select
             aria-label="Sort guides"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'updated' | 'title' | 'bookmarked')}
+            onChange={(e) => setSortBy(e.target.value as 'updated' | 'title')}
             className="min-h-[44px] rounded-xl border border-[#343E37] bg-[#111512] px-3.5 text-sm text-[#F5F7F5]"
           >
             <option value="updated">Sort: Last Updated</option>
-            <option value="bookmarked">Sort: Bookmarked First</option>
             <option value="title">Sort: Title A–Z</option>
           </select>
         </div>
 
         {showFilters && (
           <div className="space-y-3 pt-2 border-t border-[#343E37]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs text-[#A6B0A8] mb-1">Season</label>
                 <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#343E37] bg-[#111512] p-1">
@@ -219,20 +293,6 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
                     </button>
                   ))}
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-[#A6B0A8] mb-1">Spending Strategy</label>
-                <select
-                  value={spending}
-                  onChange={(e) => setSpending(e.target.value as SpendingFilter)}
-                  className="w-full min-h-[38px] rounded-xl border border-[#343E37] bg-[#111512] px-3 text-xs text-[#F5F7F5]"
-                >
-                  <option value="All">All Strategies</option>
-                  <option value="F2P">F2P</option>
-                  <option value="Low Spender">Low Spender</option>
-                  <option value="P2W">P2W</option>
-                </select>
               </div>
 
               <div>
@@ -293,7 +353,6 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
         </span>
         {(query ||
           season !== 'All' ||
-          spending !== 'All' ||
           category !== 'All' ||
           difficulty !== 'All' ||
           guideType !== 'All') && (
@@ -329,6 +388,8 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onNavigate, initialCateg
             <GuideCard key={g.id} guide={g} onSelect={(id) => onNavigate('guide-detail', id)} />
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

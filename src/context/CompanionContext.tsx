@@ -8,6 +8,7 @@ import {
   Guide,
   LocalPreferences,
   PalmonEntry,
+  PalmonTraitReference,
   PlannerSettings,
   PlannerTask,
   PowerCategoryEntry,
@@ -20,6 +21,7 @@ import {
 import { ALL_GUIDES } from '../content/guides';
 import { SEASONS_DATA } from '../content/seasons/seasonsData';
 import { COMBAT_TOPICS, PALMON_DATA } from '../content/palmon/palmonData';
+import { SHEET_TRAITS_DATA } from '../content/palmon/traitsEntries';
 import {
   BUILDINGS_AND_CAMP_DATA,
   POWER_CATEGORIES_DATA,
@@ -36,6 +38,14 @@ import {
   fetchPublicPalmanacSheetRows,
   mergePalmanacFromSheetRows,
 } from '../lib/palmanacSheetSync';
+import {
+  fetchPublicTitlesSheetRows,
+  parseTitlesFromSheetRows,
+} from '../lib/titlesSheetSync';
+import {
+  fetchPublicTraitsSheetData,
+  parseTraitsFromSheetRows,
+} from '../lib/traitsSheetSync';
 
 const PREFS_STORAGE_KEY = 'palmon_hub_local_prefs_v1';
 
@@ -47,6 +57,8 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
   recentlyViewedGuideIds: [],
   savedPalmonIds: [],
   ownedPalmonIds: [],
+  ownedTraitIds: [],
+  traitInheritPalmonMap: {},
   guideNotes: {},
   searchHistory: ['F2P', 'Headquarters', 'Realm Title', 'Season 2'],
   dailyChecklist: DEFAULT_DAILY_CHECKLIST,
@@ -54,6 +66,8 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
   plannerSettings: {
     serverResetHourUtc: 0,
     serverResetMinuteUtc: 0,
+    serverTimezone: 'UTC',
+    timeFormat: '24h',
   },
   savedSquadSlots: [
     'palmon-sample-vanguard',
@@ -62,6 +76,7 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
     'palmon-sample-disruptor',
     null,
   ],
+  communityEvents: [],
 };
 
 function loadPreferences(): LocalPreferences {
@@ -81,6 +96,12 @@ function loadPreferences(): LocalPreferences {
           ? parsed.dailyChecklist
           : DEFAULT_PREFERENCES.dailyChecklist,
       ownedPalmonIds: Array.isArray(parsed.ownedPalmonIds) ? parsed.ownedPalmonIds : [],
+      ownedTraitIds: Array.isArray(parsed.ownedTraitIds) ? parsed.ownedTraitIds : [],
+      traitInheritPalmonMap:
+        parsed.traitInheritPalmonMap && typeof parsed.traitInheritPalmonMap === 'object'
+          ? parsed.traitInheritPalmonMap
+          : {},
+      communityEvents: Array.isArray(parsed.communityEvents) ? parsed.communityEvents : [],
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -94,11 +115,26 @@ export interface PalmanacSheetSyncState {
   errorMessage: string | null;
 }
 
+export interface TitlesSheetSyncState {
+  status: 'idle' | 'syncing' | 'synced' | 'error';
+  lastSyncedAt: string | null;
+  syncedTitlesCount: number;
+  errorMessage: string | null;
+}
+
+export interface TraitsSheetSyncState {
+  status: 'idle' | 'syncing' | 'synced' | 'error';
+  lastSyncedAt: string | null;
+  syncedTraitsCount: number;
+  errorMessage: string | null;
+}
+
 interface KnowledgeContextValue {
-  // Static structured content from src/content/ + live-synced Palmanac sheet
+  // Static structured content from src/content/ + live-synced Palmanac, Titles & Traits sheets
   guides: Guide[];
   seasons: SeasonData[];
   palmon: PalmonEntry[];
+  traits: PalmonTraitReference[];
   combatTopics: CombatTopicEntry[];
   buildings: BuildingEntry[];
   powerCategories: PowerCategoryEntry[];
@@ -108,7 +144,12 @@ interface KnowledgeContextValue {
   events: GameEvent[];
   activities: ActivityGuideEntry[];
   sheetSyncState: PalmanacSheetSyncState;
+  titlesSyncState: TitlesSheetSyncState;
+  traitsSyncState: TraitsSheetSyncState;
+  traitsSheetRowsCount: number;
   refreshPalmanacFromSheet: (overrideRows?: string[][]) => Promise<number>;
+  refreshTitlesFromSheet: (overrideRows?: string[][]) => Promise<number>;
+  refreshTraitsFromSheet: (overrideRows?: string[][]) => Promise<number>;
 
   // Local browser preferences (localStorage)
   preferences: LocalPreferences;
@@ -120,6 +161,8 @@ interface KnowledgeContextValue {
   recordGuideViewed: (guideId: string) => void;
   toggleSavePalmon: (palmonId: string) => void;
   toggleOwnedPalmon: (palmonId: string) => void;
+  toggleOwnedTrait: (traitId: string) => void;
+  toggleTraitInheritPalmon: (traitId: string, palmonId: string) => void;
   setGuideNote: (guideId: string, note: string) => void;
   addSearchHistory: (term: string) => void;
   clearSearchHistory: () => void;
@@ -136,6 +179,18 @@ interface KnowledgeContextValue {
   updatePlannerSettings: (patch: Partial<PlannerSettings>) => void;
   toggleSeasonPrepItem: (itemId: string) => void;
   setSquadSlot: (index: number, palmonId: string | null) => void;
+  addCommunityEvent: (input: {
+    name: string;
+    overview: string;
+    startDate: string | null;
+    endDate: string | null;
+    timezone: string;
+    eventType: string;
+    source: string;
+    sourceUrl?: string;
+    confirmationStatus: 'confirmed' | 'unconfirmed';
+  }) => void;
+  removeCommunityEvent: (eventId: string) => void;
 }
 
 const CompanionContext = createContext<KnowledgeContextValue | null>(null);
@@ -143,10 +198,25 @@ const CompanionContext = createContext<KnowledgeContextValue | null>(null);
 export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [preferences, setPreferences] = useState<LocalPreferences>(loadPreferences);
   const [palmon, setPalmon] = useState<PalmonEntry[]>(PALMON_DATA);
+  const [titles, setTitles] = useState<TitleEntry[]>(TITLES_DATA);
+  const [traits, setTraits] = useState<PalmonTraitReference[]>(SHEET_TRAITS_DATA);
+  const [traitsSheetRowsCount, setTraitsSheetRowsCount] = useState<number>(SHEET_TRAITS_DATA.length);
   const [sheetSyncState, setSheetSyncState] = useState<PalmanacSheetSyncState>({
     status: 'idle',
     lastSyncedAt: null,
     syncedFormsCount: PALMON_DATA.filter((p) => p.verificationStatus !== 'Sample Content').length,
+    errorMessage: null,
+  });
+  const [titlesSyncState, setTitlesSyncState] = useState<TitlesSheetSyncState>({
+    status: 'idle',
+    lastSyncedAt: null,
+    syncedTitlesCount: TITLES_DATA.length,
+    errorMessage: null,
+  });
+  const [traitsSyncState, setTraitsSyncState] = useState<TraitsSheetSyncState>({
+    status: 'idle',
+    lastSyncedAt: null,
+    syncedTraitsCount: SHEET_TRAITS_DATA.length,
     errorMessage: null,
   });
 
@@ -175,11 +245,72 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, []);
 
+  const refreshTitlesFromSheet = useCallback(async (overrideRows?: string[][]): Promise<number> => {
+    setTitlesSyncState((prev) => ({ ...prev, status: 'syncing', errorMessage: null }));
+    try {
+      const rows = overrideRows ?? (await fetchPublicTitlesSheetRows());
+      const parsed = parseTitlesFromSheetRows(rows);
+      if (parsed.length === 0) {
+        throw new Error('No valid title rows found in the titles tab.');
+      }
+      setTitles(parsed);
+      setTitlesSyncState({
+        status: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+        syncedTitlesCount: parsed.length,
+        errorMessage: null,
+      });
+      return parsed.length;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to sync titles Google Sheet.';
+      setTitlesSyncState((prev) => ({
+        ...prev,
+        status: 'error',
+        errorMessage: message,
+      }));
+      throw err;
+    }
+  }, []);
+
+  const refreshTraitsFromSheet = useCallback(async (overrideRows?: string[][]): Promise<number> => {
+    setTraitsSyncState((prev) => ({ ...prev, status: 'syncing', errorMessage: null }));
+    try {
+      const rows = overrideRows ?? (await fetchPublicTraitsSheetData());
+      const parsed = parseTraitsFromSheetRows(rows);
+      if (parsed.length === 0) {
+        throw new Error('No valid trait rows found in the traits tab.');
+      }
+      setTraits(parsed);
+      setTraitsSheetRowsCount(parsed.length);
+      setTraitsSyncState({
+        status: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+        syncedTraitsCount: parsed.length,
+        errorMessage: null,
+      });
+      return parsed.length;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to sync traits Google Sheet.';
+      setTraitsSyncState((prev) => ({
+        ...prev,
+        status: 'error',
+        errorMessage: message,
+      }));
+      throw err;
+    }
+  }, []);
+
   useEffect(() => {
     void refreshPalmanacFromSheet().catch(() => {
       // Keep bundled Palmanac fallback silently if offline or network blocked
     });
-  }, [refreshPalmanacFromSheet]);
+    void refreshTitlesFromSheet().catch(() => {
+      // Keep bundled Titles fallback silently if offline or network blocked
+    });
+    void refreshTraitsFromSheet().catch(() => {
+      // Keep bundled Traits fallback silently if offline or network blocked
+    });
+  }, [refreshPalmanacFromSheet, refreshTitlesFromSheet, refreshTraitsFromSheet]);
 
   useEffect(() => {
     try {
@@ -194,16 +325,22 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       guides: ALL_GUIDES,
       seasons: SEASONS_DATA,
       palmon,
+      traits,
       combatTopics: COMBAT_TOPICS,
       buildings: BUILDINGS_AND_CAMP_DATA,
       powerCategories: POWER_CATEGORIES_DATA,
       resources: RESOURCES_DATA,
-      titles: TITLES_DATA,
+      titles,
       explorerTopics: EXPLORER_TOPICS,
-      events: EVENTS_DATA,
+      events: [...EVENTS_DATA, ...(preferences.communityEvents || [])],
       activities: ACTIVITIES_DATA,
       sheetSyncState,
+      titlesSyncState,
+      traitsSyncState,
+      traitsSheetRowsCount,
       refreshPalmanacFromSheet,
+      refreshTitlesFromSheet,
+      refreshTraitsFromSheet,
       preferences,
 
       setSeason: (currentSeason) => setPreferences((p) => ({ ...p, currentSeason })),
@@ -253,6 +390,35 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ownedPalmonIds: exists
               ? current.filter((id) => id !== palmonId)
               : [palmonId, ...current],
+          };
+        }),
+
+      toggleOwnedTrait: (traitId) =>
+        setPreferences((p) => {
+          const current = p.ownedTraitIds || [];
+          const exists = current.includes(traitId);
+          return {
+            ...p,
+            ownedTraitIds: exists
+              ? current.filter((id) => id !== traitId)
+              : [traitId, ...current],
+          };
+        }),
+
+      toggleTraitInheritPalmon: (traitId, palmonId) =>
+        setPreferences((p) => {
+          const currentMap = p.traitInheritPalmonMap || {};
+          const currentList = currentMap[traitId] || [];
+          const exists = currentList.includes(palmonId);
+          const nextList = exists
+            ? currentList.filter((id) => id !== palmonId)
+            : [...currentList, palmonId];
+          return {
+            ...p,
+            traitInheritPalmonMap: {
+              ...currentMap,
+              [traitId]: nextList,
+            },
           };
         }),
 
@@ -338,8 +504,73 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           next[index] = palmonId;
           return { ...p, savedSquadSlots: next };
         }),
+
+      addCommunityEvent: (input) =>
+        setPreferences((p) => {
+          const nowMs = Date.now();
+          const startMs = input.startDate ? Date.parse(input.startDate) : NaN;
+          const endMs = input.endDate ? Date.parse(input.endDate) : NaN;
+          const computedStatus =
+            input.confirmationStatus === 'unconfirmed' || Number.isNaN(startMs)
+              ? 'unconfirmed'
+              : nowMs < startMs
+                ? 'upcoming'
+                : !Number.isNaN(endMs) && nowMs > endMs
+                  ? 'ended'
+                  : 'active';
+
+          const nextEvent: GameEvent = {
+            id: generateId('comm_evt'),
+            name: input.name.trim(),
+            eventType: input.eventType.trim() || 'Community Schedule',
+            startDate: input.startDate,
+            endDate: input.endDate,
+            timezone: input.timezone,
+            status: computedStatus,
+            confirmationStatus: input.confirmationStatus,
+            isCommunityAdded: true,
+            source: input.source.trim() || 'Community Submission',
+            sourceUrl: input.sourceUrl?.trim() || undefined,
+            overview: input.overview.trim(),
+            howItWorks: 'Community-added event schedule. Verify exact rules and timers in-game.',
+            freeRewards: ['Verify rewards in-game'],
+            premiumRewards: ['Verify rewards in-game'],
+            milestones: [],
+            dailyTasks: [],
+            f2pStrategy: 'Verify event mechanics and spending value in-game before committing reserves.',
+            lowSpenderStrategy: 'Check bundle value against server cycle timing.',
+            p2wStrategy: 'Coordinate alliance push windows in your server timezone.',
+            tips: ['Community-submitted schedule — always confirm exact server timing in-game.'],
+            relatedGuideIds: [],
+            verificationStatus:
+              input.confirmationStatus === 'confirmed' ? 'Verified Community' : 'Unverified',
+          };
+
+          return {
+            ...p,
+            communityEvents: [nextEvent, ...(p.communityEvents || [])],
+          };
+        }),
+
+      removeCommunityEvent: (eventId) =>
+        setPreferences((p) => ({
+          ...p,
+          communityEvents: (p.communityEvents || []).filter((ev) => ev.id !== eventId),
+        })),
     }),
-    [palmon, sheetSyncState, refreshPalmanacFromSheet, preferences]
+    [
+      palmon,
+      traits,
+      titles,
+      sheetSyncState,
+      titlesSyncState,
+      traitsSyncState,
+      traitsSheetRowsCount,
+      refreshPalmanacFromSheet,
+      refreshTitlesFromSheet,
+      refreshTraitsFromSheet,
+      preferences,
+    ]
   );
 
   return <CompanionContext.Provider value={value}>{children}</CompanionContext.Provider>;

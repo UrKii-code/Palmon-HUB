@@ -9,7 +9,10 @@ export const EVENTS_DATA: GameEvent[] = [
     eventType: 'Guild Competition',
     startDate: null,
     endDate: null,
+    timezone: 'UTC',
     status: 'unconfirmed',
+    confirmationStatus: 'unconfirmed',
+    source: 'Sample Template (Dates Unconfirmed)',
     overview:
       'Sample reference template for recurring guild competition cycles. Start and end dates are intentionally left unconfirmed so no fake schedule is presented.',
     howItWorks:

@@ -12,7 +12,6 @@ import { useToast } from '../context/ToastContext';
 import {
   PALMON_TEAM_SYNERGIES,
   PALMON_TIER_LIST,
-  PALMON_TRAITS,
 } from '../content/palmon/palmonData';
 import { NavRoute, PalmonEntry } from '../types/companion';
 import { PalmonAvatar } from '../components/common/PalmonAvatar';
@@ -31,22 +30,18 @@ interface PalmonCombatViewProps {
 
 type PalmonSectionView = 'hub' | 'palmanac' | 'tier-list' | 'traits' | 'team-synergy';
 
-const SECTION_TABS: Array<{ id: Exclude<PalmonSectionView, 'hub'>; label: string }> = [
-  { id: 'palmanac', label: 'Palmanac' },
-  { id: 'tier-list', label: 'Tier Rankings' },
-  { id: 'traits', label: 'Traits' },
-  { id: 'team-synergy', label: 'Team Synergy' },
-];
-
 export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
   onNavigate,
   initialPalmonId,
 }) => {
   const {
     palmon,
+    traits,
     guides,
     preferences,
     toggleOwnedPalmon,
+    toggleOwnedTrait,
+    toggleTraitInheritPalmon,
   } = useCompanion();
   const { showToast } = useToast();
 
@@ -163,6 +158,26 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
             Palmanac
           </h2>
         </div>
+      ) : section === 'traits' ? (
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => setSection('hub')}
+            aria-label="Back to Palmon Database"
+            className="min-h-[42px] min-w-[42px] mt-0.5 inline-flex items-center justify-center rounded-xl border border-[#343E37] bg-[#191F1B] text-[#F5F7F5] hover:bg-[#202923] hover:border-[#9DB8FF]/50 transition-colors shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F7F5]">
+              Traits
+            </h2>
+            <p className="mt-1 text-sm text-[#A6B0A8]">
+              Browse S, A, B, and C rarity work and combat traits. Click any trait card to view its
+              effect, tick it as owned, and select SSR or SR Palmon to inherit it.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
@@ -184,24 +199,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Database Hub</span>
               </button>
-
-              <div className="flex flex-wrap items-center rounded-xl border border-[#343E37] bg-[#191F1B] p-1 gap-1">
-                {SECTION_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSection(tab.id)}
-                    className={cn(
-                      'min-h-[34px] rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
-                      section === tab.id
-                        ? 'bg-[#202923] text-[#78E39B]'
-                        : 'text-[#A6B0A8] hover:text-[#F5F7F5]'
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
             </div>
           )}
         </div>
@@ -272,8 +269,8 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                     Palmanac
                   </h3>
                   <p className="mt-2 text-xs sm:text-sm text-[#A6B0A8] leading-relaxed">
-                    Searchable encyclopedia with rarity, evolution, and element filters plus full
-                    Palmon profiles.
+                    The catalog/encyclopedia that lists available Palmons along with their types,
+                    rarities, skills, and evolution paths.
                   </p>
                 </div>
               </div>
@@ -328,7 +325,7 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                     <Sparkles className="h-5 w-5 text-[#9DB8FF]" />
                   </div>
                   <span className="text-xs font-medium text-[#9DB8FF] tabular-nums">
-                    {PALMON_TRAITS.length} Traits
+                    {traits.length} Traits
                   </span>
                 </div>
                 <div>
@@ -336,8 +333,8 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
                     Traits
                   </h3>
                   <p className="mt-2 text-xs sm:text-sm text-[#A6B0A8] leading-relaxed">
-                    Combat traits, worker &amp; camp station bonuses, row passives, and elemental
-                    synergy effects.
+                    Permanent buffs or occasionally debuffs attached to your Palmons that change how
+                    well they fight or manage your camp.
                   </p>
                 </div>
               </div>
@@ -409,7 +406,12 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
       {/* Sub-section 3: Traits */}
       {section === 'traits' && (
         <TraitsDatabaseSection
-          traits={PALMON_TRAITS}
+          traits={traits}
+          palmon={palmon}
+          ownedTraitIds={preferences.ownedTraitIds || []}
+          traitInheritPalmonMap={preferences.traitInheritPalmonMap || {}}
+          onToggleOwnedTrait={toggleOwnedTrait}
+          onToggleTraitInheritPalmon={toggleTraitInheritPalmon}
           onNavigate={onNavigate}
         />
       )}

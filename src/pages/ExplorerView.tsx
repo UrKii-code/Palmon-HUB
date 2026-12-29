@@ -1,22 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Map,
+  Map as MapIcon,
   Crown,
-  Search,
   ArrowRight,
   Scale,
   X,
-  Info,
 } from 'lucide-react';
 import { useCompanion } from '../context/CompanionContext';
 import { useToast } from '../context/ToastContext';
 import {
-  ExplorerTopicEntry,
   NavRoute,
-  SeasonFilter,
   TitleEntry,
 } from '../types/companion';
 import { GuideCard } from '../components/guides/GuideCard';
+import {
+  TitleBadgeCard,
+  TitleBadgeEmblem,
+  TitleVisualTier,
+} from '../components/titles/TitleBadgeCard';
 import { cn, getVerificationTextTone } from '../lib/utils';
 
 interface ExplorerViewProps {
@@ -24,69 +25,87 @@ interface ExplorerViewProps {
   initialTitleId?: string | null;
 }
 
-const EXPLORER_SUBCATEGORIES: Array<'All' | ExplorerTopicEntry['subcategory']> = [
-  'All',
-  'Titles',
-  'Realm Titles',
-  'Exploration',
-  'Map Guides',
-  'Territory',
-  'Temples',
-  'Seasonal Map Progression',
-  'Unlock Requirements',
-  'Exploration Rewards',
-  'Mechanics',
-  'Daily Investigations',
-  'Intel',
-  'Radar',
-  'Activities',
+const REALM_LEADER_ID = 'title-hegemon';
+const REALM_SVS_WINNER_IDS = ['title-war-god', 'title-warden'];
+const REALM_OFFICER_IDS = [
+  'title-consort',
+  'title-strategist',
+  'title-general',
+  'title-architect',
+  'title-scientist',
+  'title-steward',
+];
+const REALM_OUTLAW_IDS = ['title-loafer', 'title-insurgent', 'title-bandit'];
+
+const DESERT_LEADER_ID = 'title-king-of-the-desert';
+const DESERT_OFFICIAL_IDS = [
+  'title-sage-of-oasis',
+  'title-craftsman-of-ra',
+  'title-supreme-commander',
+  'title-fortress-warlord',
+];
+const DESERT_CURSE_IDS = [
+  'title-curse-of-set',
+  'title-mummy-s-bindings',
+  'title-bloodbound-curse',
+  'title-dull-witted-crowd',
 ];
 
-const TITLE_CATEGORIES: Array<'All' | TitleEntry['category']> = [
-  'All',
-  'Realm Title',
-  'Explorer Title',
-  'Seasonal Title',
-  'Guild / War Title',
-];
+function parseEffectRows(effectText: string): Array<{ label: string; value: string | null }> {
+  const clean = effectText.trim();
+  if (!clean || clean === 'No stat effect listed' || /^n\/a$/i.test(clean)) {
+    return [];
+  }
+  return clean
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const match = part.match(/^(.+?)\s+([+-]?\d+%?)$/);
+      if (match) {
+        return { label: match[1].trim(), value: match[2].trim() };
+      }
+      return { label: part, value: null };
+    });
+}
+
+function getTierForTitle(t: TitleEntry): TitleVisualTier {
+  if (t.id === REALM_LEADER_ID || t.id === DESERT_LEADER_ID) return 'ruler';
+  if (REALM_SVS_WINNER_IDS.includes(t.id) || t.category === 'Realm Title (SvS Winner)') {
+    return 'winner';
+  }
+  if (
+    REALM_OUTLAW_IDS.includes(t.id) ||
+    DESERT_CURSE_IDS.includes(t.id) ||
+    t.benefits.includes('-') ||
+    t.benefits.toLowerCase().startsWith('cannot ')
+  ) {
+    return 'penalty';
+  }
+  if (REALM_OFFICER_IDS.includes(t.id) || DESERT_OFFICIAL_IDS.includes(t.id)) {
+    return 'officer';
+  }
+  return 'event';
+}
 
 export const ExplorerView: React.FC<ExplorerViewProps> = ({ onNavigate, initialTitleId }) => {
   const { titles, explorerTopics, guides } = useCompanion();
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<'titles' | 'explorer'>(initialTitleId ? 'titles' : 'titles');
-  const [query, setQuery] = useState('');
-  const [season, setSeason] = useState<SeasonFilter>('All');
-  const [titleCategory, setTitleCategory] = useState<'All' | TitleEntry['category']>('All');
-  const [explorerSub, setExplorerSub] = useState<'All' | ExplorerTopicEntry['subcategory']>('All');
   const [selectedTitle, setSelectedTitle] = useState<TitleEntry | null>(() =>
     initialTitleId ? titles.find((t) => t.id === initialTitleId) || null : null
   );
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
-  const filteredTitles = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return titles.filter((t) => {
-      if (titleCategory !== 'All' && t.category !== titleCategory) return false;
-      if (season !== 'All' && t.season !== 'All' && t.season !== season) return false;
-      if (!q) return true;
-      return `${t.name} ${t.category} ${t.source} ${t.description} ${t.benefits} ${t.howToObtain}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [titles, titleCategory, season, query]);
-
-  const filteredTopics = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return explorerTopics.filter((ex) => {
-      if (explorerSub !== 'All' && ex.subcategory !== explorerSub) return false;
-      if (season !== 'All' && ex.season !== 'All' && ex.season !== season) return false;
-      if (!q) return true;
-      return `${ex.title} ${ex.subcategory} ${ex.summary} ${ex.keyNotes.join(' ')}`
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [explorerTopics, explorerSub, season, query]);
+  useEffect(() => {
+    if (!initialTitleId) return;
+    const match = titles.find((t) => t.id === initialTitleId);
+    if (match) {
+      setTab('titles');
+      setSelectedTitle(match);
+    }
+  }, [initialTitleId, titles]);
 
   const toggleCompareTitle = (id: string) => {
     setCompareIds((prev) => {
@@ -107,6 +126,65 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ onNavigate, initialT
     () => guides.filter((g) => g.category === 'Explorer' || g.category === 'Titles'),
     [guides]
   );
+
+  const titlesById = useMemo(
+    () => new Map(titles.map((t) => [t.id, t])),
+    [titles]
+  );
+
+  const pickTitles = (ids: string[]) =>
+    ids.map((id) => titlesById.get(id)).filter((t): t is TitleEntry => Boolean(t));
+
+  const realmLeader = titlesById.get(REALM_LEADER_ID) || null;
+  const realmSvsWinners = pickTitles(REALM_SVS_WINNER_IDS);
+  const realmOfficers = pickTitles(REALM_OFFICER_IDS);
+  const realmOutlaws = pickTitles(REALM_OUTLAW_IDS);
+  const realmStructuredIds = new Set([
+    REALM_LEADER_ID,
+    ...REALM_SVS_WINNER_IDS,
+    ...REALM_OFFICER_IDS,
+    ...REALM_OUTLAW_IDS,
+  ]);
+  const realmExtraTitles = titles.filter(
+    (t) =>
+      (t.category === 'Realm Title' || t.category === 'Realm Title (SvS Winner)') &&
+      !realmStructuredIds.has(t.id)
+  );
+  const hasRealmSection =
+    Boolean(realmLeader) ||
+    realmSvsWinners.length > 0 ||
+    realmOfficers.length > 0 ||
+    realmOutlaws.length > 0 ||
+    realmExtraTitles.length > 0;
+
+  const desertLeader = titlesById.get(DESERT_LEADER_ID) || null;
+  const desertOfficials = pickTitles(DESERT_OFFICIAL_IDS);
+  const desertCurses = pickTitles(DESERT_CURSE_IDS);
+  const desertStructuredIds = new Set([
+    DESERT_LEADER_ID,
+    ...DESERT_OFFICIAL_IDS,
+    ...DESERT_CURSE_IDS,
+  ]);
+  const desertExtraTitles = titles.filter(
+    (t) => t.category === 'Desert Title' && !desertStructuredIds.has(t.id)
+  );
+  const hasDesertSection =
+    Boolean(desertLeader) ||
+    desertOfficials.length > 0 ||
+    desertCurses.length > 0 ||
+    desertExtraTitles.length > 0;
+
+  const otherTitles = titles.filter(
+    (t) =>
+      t.category !== 'Realm Title' &&
+      t.category !== 'Realm Title (SvS Winner)' &&
+      t.category !== 'Desert Title'
+  );
+
+  const selectedTitleTier: TitleVisualTier = selectedTitle
+    ? getTierForTitle(selectedTitle)
+    : 'event';
+  const selectedEffectRows = selectedTitle ? parseEffectRows(selectedTitle.benefits) : [];
 
   return (
     <div className="space-y-8">
@@ -154,93 +232,10 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ onNavigate, initialT
                 : 'text-[#A6B0A8] hover:text-[#F5F7F5]'
             )}
           >
-            <Map className="h-3.5 w-3.5" />
+            <MapIcon className="h-3.5 w-3.5" />
             <span>Map, Temples &amp; Radar</span>
           </button>
         </div>
-      </div>
-
-      {/* Integrity Notice */}
-      <div className="rounded-xl border border-[#9DB8FF]/30 bg-[#9DB8FF]/5 p-4 flex items-start gap-3">
-        <Info className="h-4 w-4 text-[#9DB8FF] shrink-0 mt-0.5" />
-        <p className="text-xs text-[#A6B0A8] leading-relaxed">
-          Title percentage bonuses, temple unlock schedules, and server rotation names differ across
-          servers and patches. Unconfirmed percentages are marked{' '}
-          <span className="text-[#F5F7F5]">Unverified</span> or{' '}
-          <span className="text-[#F5F7F5]">Sample Content</span> rather than fabricated.
-        </p>
-      </div>
-
-      {/* Search & Season Filter */}
-      <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A6B0A8]" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search titles, realm buffs, temples, radar, intel, or map zones..."
-              className="w-full min-h-[42px] rounded-xl border border-[#343E37] bg-[#111512] pl-10 pr-4 text-sm text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:border-[#78E39B] focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {(['All', 'S1', 'S2', 'S3'] as SeasonFilter[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSeason(s)}
-                className={cn(
-                  'min-h-[42px] px-3 rounded-xl text-xs font-medium border transition-colors',
-                  season === s
-                    ? 'border-[#78E39B] bg-[#202923] text-[#78E39B]'
-                    : 'border-[#343E37] bg-[#111512] text-[#A6B0A8]'
-                )}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {tab === 'titles' ? (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            {TITLE_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setTitleCategory(cat)}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap',
-                  titleCategory === cat
-                    ? 'bg-[#F5C76B] text-[#111512] border-[#F5C76B]'
-                    : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
-                )}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1">
-            {EXPLORER_SUBCATEGORIES.map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                onClick={() => setExplorerSub(sub)}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors',
-                  explorerSub === sub
-                    ? 'bg-[#78E39B] text-[#111512] border-[#78E39B]'
-                    : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
-                )}
-              >
-                {sub}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Titles Comparison Panel */}
@@ -314,66 +309,258 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ onNavigate, initialT
 
       {/* Main Content */}
       {tab === 'titles' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredTitles.map((t) => {
-            const comparing = compareIds.includes(t.id);
-            return (
-              <article
-                key={t.id}
-                className="rounded-2xl border border-[#343E37] bg-[#202923] p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#F5C76B]">
-                      {t.category} · {t.season}
-                    </span>
-                    <span className={getVerificationTextTone(t.verificationStatus)}>
-                      {t.verificationStatus}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-semibold text-[#F5F7F5]">{t.name}</h3>
-                  <p className="text-xs sm:text-sm text-[#A6B0A8] leading-relaxed">
-                    {t.description}
-                  </p>
-                  <div className="rounded-xl border border-[#343E37] bg-[#111512] p-3 text-xs space-y-1">
-                    <p className="text-[#78E39B]">
-                      <span className="font-semibold">Benefits:</span> {t.benefits}
-                    </p>
-                    <p className="text-[#A6B0A8]">
-                      <span className="text-[#F5F7F5] font-medium">Duration:</span> {t.duration}
-                    </p>
-                  </div>
-                </div>
+        <div className="space-y-8">
+          {titles.length === 0 && (
+            <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-8 text-center text-sm text-[#A6B0A8]">
+              No titles available yet.
+            </div>
+          )}
 
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#343E37]">
-                  <button
-                    type="button"
-                    onClick={() => toggleCompareTitle(t.id)}
-                    className={cn(
-                      'min-h-[36px] rounded-lg border px-3 text-xs font-medium transition-colors',
-                      comparing
-                        ? 'border-[#F5C76B] bg-[#F5C76B]/15 text-[#F5C76B]'
-                        : 'border-[#343E37] bg-[#191F1B] text-[#A6B0A8] hover:text-[#F5F7F5]'
-                    )}
-                  >
-                    {comparing ? 'Comparing' : 'Compare Title'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTitle(t)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#78E39B] hover:underline"
-                  >
-                    <span>Full Requirements &amp; Tips</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+          {/* Realm Titles — Structured Hierarchy */}
+          {hasRealmSection && (
+            <section
+              aria-labelledby="realm-titles-heading"
+              className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-5 sm:p-6 space-y-6"
+            >
+              <div className="text-center space-y-1">
+                <h3
+                  id="realm-titles-heading"
+                  className="font-display text-xl sm:text-2xl font-bold text-[#F5C76B]"
+                >
+                  Realm Titles
+                </h3>
+                <p className="text-xs text-[#A6B0A8]">
+                  Click any badge to view effects and details.
+                </p>
+              </div>
+
+              {/* Hegemon */}
+              {realmLeader && (
+                <div className="max-w-sm mx-auto">
+                  <TitleBadgeCard
+                    title={realmLeader}
+                    tier="ruler"
+                    featured
+                    isComparing={compareIds.includes(realmLeader.id)}
+                    onSelect={setSelectedTitle}
+                  />
                 </div>
-              </article>
-            );
-          })}
+              )}
+
+              {/* SvS Winner */}
+              {realmSvsWinners.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <div className="text-center">
+                    <h4 className="font-display text-base sm:text-lg font-bold text-[#9DB8FF]">
+                      SvS Winner
+                    </h4>
+                    <p className="text-[11px] text-[#A6B0A8] mt-0.5">
+                      Removed upon the Temple Reset event
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-2xl mx-auto">
+                    {realmSvsWinners.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier="winner"
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Officer */}
+              {realmOfficers.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base sm:text-lg font-bold text-[#78E39B]">
+                    Officer
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    {realmOfficers.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier="officer"
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Outlaw */}
+              {realmOutlaws.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base sm:text-lg font-bold text-red-400">
+                    Outlaw
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    {realmOutlaws.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier="penalty"
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Any extra Realm Titles added in Google Sheet later */}
+              {realmExtraTitles.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base font-bold text-[#A6B0A8]">
+                    Other Realm Titles
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    {realmExtraTitles.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier={getTierForTitle(t)}
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Desert Titles — Structured Hierarchy */}
+          {hasDesertSection && (
+            <section
+              aria-labelledby="desert-titles-heading"
+              className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-5 sm:p-6 space-y-6"
+            >
+              <div className="text-center space-y-1">
+                <h3
+                  id="desert-titles-heading"
+                  className="font-display text-xl sm:text-2xl font-bold text-[#F5C76B]"
+                >
+                  Desert Titles
+                </h3>
+                <p className="text-xs text-[#A6B0A8]">
+                  Click any badge to view effects and details.
+                </p>
+              </div>
+
+              {/* King of the Desert */}
+              {desertLeader && (
+                <div className="max-w-sm mx-auto">
+                  <TitleBadgeCard
+                    title={desertLeader}
+                    tier="ruler"
+                    featured
+                    isComparing={compareIds.includes(desertLeader.id)}
+                    onSelect={setSelectedTitle}
+                  />
+                </div>
+              )}
+
+              {/* Desert Officials */}
+              {desertOfficials.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base sm:text-lg font-bold text-[#78E39B]">
+                    Desert Officials
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3.5 max-w-2xl mx-auto">
+                    {desertOfficials.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier="officer"
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Desert Curses */}
+              {desertCurses.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base sm:text-lg font-bold text-red-400">
+                    Desert Curses
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3.5 max-w-2xl mx-auto">
+                    {desertCurses.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier="penalty"
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Any extra Desert Titles added in Google Sheet later */}
+              {desertExtraTitles.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-[#343E37]">
+                  <h4 className="text-center font-display text-base font-bold text-[#A6B0A8]">
+                    Other Desert Titles
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3.5 max-w-2xl mx-auto">
+                    {desertExtraTitles.map((t) => (
+                      <TitleBadgeCard
+                        key={t.id}
+                        title={t}
+                        tier={getTierForTitle(t)}
+                        isComparing={compareIds.includes(t.id)}
+                        onSelect={setSelectedTitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Event & Other Titles */}
+          {otherTitles.length > 0 && (
+            <section
+              aria-labelledby="event-titles-heading"
+              className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-5 sm:p-6 space-y-4"
+            >
+              <div className="text-center space-y-1">
+                <h3
+                  id="event-titles-heading"
+                  className="font-display text-xl sm:text-2xl font-bold text-[#F5C76B]"
+                >
+                  Event Titles
+                </h3>
+                <p className="text-xs text-[#A6B0A8]">
+                  Click any badge to view description and validity.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                {otherTitles.map((t) => (
+                  <TitleBadgeCard
+                    key={t.id}
+                    title={t}
+                    tier="event"
+                    isComparing={compareIds.includes(t.id)}
+                    onSelect={setSelectedTitle}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredTopics.map((ex) => (
+          {explorerTopics.map((ex) => (
             <article
               key={ex.id}
               className="rounded-2xl border border-[#343E37] bg-[#202923] p-5 flex flex-col justify-between gap-3"
@@ -437,47 +624,109 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ onNavigate, initialT
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-[#343E37] bg-[#191F1B] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#343E37] bg-[#191F1B] p-6 space-y-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold text-[#F5C76B]">
-                  {selectedTitle.category} · {selectedTitle.season} ·{' '}
-                  {selectedTitle.verificationStatus}
-                </p>
-                <h3 className="text-lg font-bold text-[#F5F7F5] mt-0.5">{selectedTitle.name}</h3>
+              <div className="flex items-center gap-3.5 min-w-0">
+                <TitleBadgeEmblem
+                  title={selectedTitle}
+                  tier={selectedTitleTier}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#F5C76B]">
+                    {selectedTitle.category} · {selectedTitle.duration}
+                  </p>
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#F5F7F5] mt-0.5">
+                    {selectedTitle.name}
+                  </h3>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedTitle(null)}
                 aria-label="Close title details"
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[#343E37] bg-[#202923] text-[#A6B0A8]"
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[#343E37] bg-[#202923] text-[#A6B0A8] hover:text-[#F5F7F5] shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-sm text-[#A6B0A8] leading-relaxed">{selectedTitle.description}</p>
+            {/* Description */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#A6B0A8]">Description</p>
+              <p className="text-sm text-[#F5F7F5]/95 leading-relaxed">
+                {selectedTitle.description}
+              </p>
+            </div>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="rounded-xl border border-[#343E37] bg-[#111512] p-3">
-                <p className="font-semibold text-[#78E39B]">Benefits</p>
-                <p className="text-[#F5F7F5]/90 mt-0.5">{selectedTitle.benefits}</p>
-              </div>
-              <div className="rounded-xl border border-[#343E37] bg-[#111512] p-3">
-                <p className="font-semibold text-[#9DB8FF]">Source &amp; Requirements</p>
-                <p className="text-[#A6B0A8] mt-0.5">
-                  {selectedTitle.source} — {selectedTitle.requirements}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#343E37] bg-[#111512] p-3">
-                <p className="font-semibold text-[#F5C76B]">How to Obtain</p>
-                <p className="text-[#A6B0A8] mt-0.5">{selectedTitle.howToObtain}</p>
-              </div>
-              <div className="rounded-xl border border-[#343E37] bg-[#111512] p-3">
-                <p className="font-semibold text-[#F5F7F5]">Timing Tip</p>
-                <p className="text-[#A6B0A8] mt-0.5">{selectedTitle.tips}</p>
-              </div>
+            {/* Effects Table */}
+            <div className="rounded-xl border border-[#343E37] bg-[#111512] p-4 space-y-2.5">
+              <p
+                className={cn(
+                  'text-xs font-semibold',
+                  selectedTitleTier === 'penalty' ? 'text-red-400' : 'text-[#78E39B]'
+                )}
+              >
+                Effects
+              </p>
+              {selectedEffectRows.length > 0 ? (
+                <div className="divide-y divide-[#343E37]/80">
+                  {selectedEffectRows.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs sm:text-sm"
+                    >
+                      <span className="text-[#F5F7F5]/90">{row.label}</span>
+                      {row.value && (
+                        <span
+                          className={cn(
+                            'font-mono font-semibold tabular-nums shrink-0',
+                            row.value.startsWith('-') ? 'text-red-400' : 'text-[#78E39B]'
+                          )}
+                        >
+                          {row.value}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#A6B0A8]">No stat effect listed</p>
+              )}
+            </div>
+
+            {/* Tip */}
+            <div className="rounded-xl border border-[#343E37] bg-[#111512]/70 p-3.5 text-xs space-y-1">
+              <p className="font-semibold text-[#F5C76B]">Tip</p>
+              <p className="text-[#A6B0A8] leading-relaxed">{selectedTitle.tips}</p>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#343E37]">
+              <button
+                type="button"
+                onClick={() => toggleCompareTitle(selectedTitle.id)}
+                className={cn(
+                  'min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors',
+                  compareIds.includes(selectedTitle.id)
+                    ? 'border-[#F5C76B] bg-[#F5C76B]/15 text-[#F5C76B]'
+                    : 'border-[#343E37] bg-[#202923] text-[#F5F7F5] hover:border-[#F5C76B]/60'
+                )}
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>
+                  {compareIds.includes(selectedTitle.id) ? 'Comparing' : 'Compare Title'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedTitle(null)}
+                className="min-h-[38px] rounded-xl bg-[#78E39B] px-4 text-xs font-semibold text-[#111512] hover:bg-[#66d48a]"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

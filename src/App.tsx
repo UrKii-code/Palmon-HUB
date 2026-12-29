@@ -9,15 +9,12 @@ import { ToastProvider } from './context/ToastContext';
 import { AppShell } from './components/layout/AppShell';
 import { GlobalSearchModal } from './components/search/GlobalSearchModal';
 import { HomeView } from './pages/HomeView';
-import { GuidesView } from './pages/GuidesView';
+import { GuidesView, GuidesSectionTab } from './pages/GuidesView';
 import { GuideDetailView } from './pages/GuideDetailView';
-import { CampPowerView } from './pages/CampPowerView';
 import { PalmonCombatView } from './pages/PalmonCombatView';
-import { SeasonsView } from './pages/SeasonsView';
-import { ExplorerView } from './pages/ExplorerView';
 import { EventsView } from './pages/EventsView';
 import { ToolsView } from './pages/ToolsView';
-import { BookmarksView } from './pages/BookmarksView';
+import { NewsView } from './pages/NewsView';
 import { NavRoute, SeasonId } from './types/companion';
 
 const VALID_ROUTES: NavRoute[] = [
@@ -30,7 +27,7 @@ const VALID_ROUTES: NavRoute[] = [
   'explorer',
   'events',
   'tools',
-  'bookmarks',
+  'news',
 ];
 
 function parseInitialRoute(): { route: NavRoute; selectedId: string | null } {
@@ -91,6 +88,21 @@ const HubAppContent: React.FC = () => {
       ? selectedId
       : undefined;
 
+  const isGuidesRoute =
+    route === 'guides' ||
+    route === 'seasons' ||
+    route === 'camp-power' ||
+    route === 'explorer';
+
+  const guidesInitialSection: GuidesSectionTab =
+    route === 'seasons'
+      ? 'seasons'
+      : route === 'camp-power'
+        ? 'camp-power'
+        : route === 'explorer'
+          ? 'explorer'
+          : 'library';
+
   return (
     <div
       className={
@@ -107,23 +119,23 @@ const HubAppContent: React.FC = () => {
         {route === 'home' && (
           <HomeView onNavigate={navigate} onOpenSearch={() => setSearchOpen(true)} />
         )}
-        {route === 'guides' && <GuidesView onNavigate={navigate} />}
+        {isGuidesRoute && (
+          <GuidesView
+            onNavigate={navigate}
+            initialSection={guidesInitialSection}
+            initialSeason={seasonIdProp}
+            initialTitleId={route === 'explorer' ? selectedId : null}
+          />
+        )}
         {route === 'guide-detail' && (
           <GuideDetailView guideId={selectedId} onNavigate={navigate} />
         )}
-        {route === 'camp-power' && <CampPowerView onNavigate={navigate} />}
         {route === 'palmon-combat' && (
           <PalmonCombatView onNavigate={navigate} initialPalmonId={selectedId} />
         )}
-        {route === 'seasons' && (
-          <SeasonsView onNavigate={navigate} initialSeason={seasonIdProp} />
-        )}
-        {route === 'explorer' && (
-          <ExplorerView onNavigate={navigate} initialTitleId={selectedId} />
-        )}
         {route === 'events' && <EventsView onNavigate={navigate} />}
         {route === 'tools' && <ToolsView onNavigate={navigate} />}
-        {route === 'bookmarks' && <BookmarksView onNavigate={navigate} />}
+        {route === 'news' && <NewsView onNavigate={navigate} />}
       </AppShell>
 
       <GlobalSearchModal

@@ -10,6 +10,7 @@ import {
   Map,
   Clock,
   ArrowRight,
+  Wrench,
 } from 'lucide-react';
 import { useCompanion } from '../../context/CompanionContext';
 import { NavRoute } from '../../types/companion';
@@ -22,7 +23,8 @@ type SearchCategoryFilter =
   | 'Palmon & Combat'
   | 'Seasons'
   | 'Explorer & Titles'
-  | 'Events';
+  | 'Events'
+  | 'Tools';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -30,7 +32,40 @@ interface GlobalSearchModalProps {
   onNavigate: (route: NavRoute, id?: string) => void;
 }
 
-const SUGGESTIONS = ['F2P', 'Headquarters', 'Realm Title', 'Season 2', 'Guild Duel', 'Row Passives'];
+const TOOL_SEARCH_ENTRIES = [
+  {
+    id: 'tool-checklist',
+    title: 'Daily & Weekly Checklist',
+    subtitle: 'Tools · Server reset & routine task tracker',
+    keywords: 'daily weekly checklist tasks server reset tracker planner',
+  },
+  {
+    id: 'tool-timer',
+    title: 'Build Timer Math Calculator',
+    subtitle: 'Tools · Speed bonus & guild help duration calculator',
+    keywords: 'build timer research math speed bonus guild helps calculator',
+  },
+  {
+    id: 'tool-power',
+    title: 'Power Breakdown Tracker',
+    subtitle: 'Tools · Track building, research, Palmon, and squad power',
+    keywords: 'power breakdown tracker calculator squad gear',
+  },
+  {
+    id: 'tool-squad',
+    title: 'Squad Role Planner & Palmon Compare',
+    subtitle: 'Tools · Plan team slots and compare Palmons or Titles',
+    keywords: 'squad role planner team builder compare palmon title',
+  },
+  {
+    id: 'tool-sheets',
+    title: 'Google Sheets Sync',
+    subtitle: 'Tools · Connect and refresh Palmanac spreadsheet data',
+    keywords: 'google sheets sync spreadsheet palmanac export',
+  },
+];
+
+const SUGGESTIONS = ['F2P', 'Headquarters', 'Realm Title', 'Season 2', 'Guild Duel', 'Build Timer'];
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
@@ -242,6 +277,19 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       }
     });
 
+    // Tools
+    TOOL_SEARCH_ENTRIES.forEach((tool) => {
+      if (`${tool.title} ${tool.subtitle} ${tool.keywords}`.toLowerCase().includes(q)) {
+        items.push({
+          id: tool.id,
+          group: 'Tools',
+          title: tool.title,
+          subtitle: tool.subtitle,
+          route: 'tools',
+        });
+      }
+    });
+
     return filter === 'All' ? items : items.filter((it) => it.group === filter);
   }, [
     q,
@@ -274,6 +322,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     'Seasons',
     'Explorer & Titles',
     'Events',
+    'Tools',
   ];
 
   return (
@@ -291,7 +340,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search guides, Palmon, titles, buildings, seasons, events, image text..."
+            placeholder="Search Palmons, guides, events, and more..."
             className="w-full bg-transparent text-sm sm:text-base text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:outline-none"
           />
           <button
@@ -397,6 +446,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                       {item.group === 'Seasons' && <Compass className="h-4 w-4 text-[#F5C76B]" />}
                       {item.group === 'Explorer & Titles' && <Map className="h-4 w-4 text-[#78E39B]" />}
                       {item.group === 'Events' && <Calendar className="h-4 w-4 text-[#9DB8FF]" />}
+                      {item.group === 'Tools' && <Wrench className="h-4 w-4 text-[#F5C76B]" />}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-[#F5F7F5]">{item.title}</p>

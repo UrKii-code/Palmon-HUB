@@ -8,7 +8,8 @@ export type NavRoute =
   | 'explorer'
   | 'events'
   | 'tools'
-  | 'bookmarks';
+  | 'bookmarks'
+  | 'news';
 
 export type SeasonId = 'S1' | 'S2' | 'S3';
 export type SeasonFilter = 'All' | SeasonId;
@@ -299,6 +300,11 @@ export interface PalmonTraitReference {
   id: string;
   name: string;
   category: TraitCategory;
+  rarity?: 'S' | 'A' | 'B' | 'C';
+  rarityColor?: string;
+  isNegative?: boolean;
+  traitOwned?: string;
+  palmonInherit?: string;
   iconName?: 'shield' | 'sword' | 'hammer' | 'sparkles' | 'layers';
   effectDescription: string;
   applicableSituations: string;
@@ -366,6 +372,7 @@ export interface CombatTopicEntry {
 }
 
 export type EventStatus = 'upcoming' | 'active' | 'ended' | 'unconfirmed';
+export type EventConfirmationStatus = 'confirmed' | 'unconfirmed';
 
 export interface GameEvent {
   id: string;
@@ -374,7 +381,12 @@ export interface GameEvent {
   eventType: string;
   startDate: string | null;
   endDate: string | null;
+  timezone?: string;
   status: EventStatus;
+  confirmationStatus?: EventConfirmationStatus;
+  isCommunityAdded?: boolean;
+  source?: string;
+  sourceUrl?: string;
   overview: string;
   howItWorks: string;
   freeRewards: string[];
@@ -458,7 +470,15 @@ export interface ResourceEntry {
 export interface TitleEntry {
   id: string;
   name: string;
-  category: 'Realm Title' | 'Explorer Title' | 'Seasonal Title' | 'Guild / War Title';
+  imageUrl?: string;
+  category:
+    | 'Realm Title'
+    | 'Realm Title (SvS Winner)'
+    | 'Event Title'
+    | 'Desert Title'
+    | 'Explorer Title'
+    | 'Seasonal Title'
+    | 'Guild / War Title';
   season: SeasonFilter;
   source: string;
   description: string;
@@ -515,6 +535,8 @@ export interface PlannerTask {
 export interface PlannerSettings {
   serverResetHourUtc: number;
   serverResetMinuteUtc: number;
+  serverTimezone?: string;
+  timeFormat?: '12h' | '24h';
 }
 
 export interface LocalPreferences {
@@ -525,10 +547,29 @@ export interface LocalPreferences {
   recentlyViewedGuideIds: string[];
   savedPalmonIds: string[];
   ownedPalmonIds?: string[];
+  ownedTraitIds?: string[];
+  traitInheritPalmonMap?: Record<string, string[]>;
   guideNotes: Record<string, string>;
   searchHistory: string[];
   dailyChecklist: PlannerTask[];
   seasonPrepCheckedIds: string[];
   plannerSettings: PlannerSettings;
   savedSquadSlots: (string | null)[];
+  communityEvents?: GameEvent[];
+}
+
+export type NewsSourceType = 'official-discord' | 'official-x' | 'official-other';
+
+export type NewsCategory = 'Patch Notes' | 'Announcement';
+
+export interface GameNewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  publishedAt: string;
+  sourceType: NewsSourceType;
+  sourceName: string;
+  originalUrl: string;
+  category: NewsCategory;
+  versionTag?: string;
 }

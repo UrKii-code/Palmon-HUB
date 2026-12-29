@@ -69,7 +69,7 @@ export const EXPLORER_AND_TITLE_GUIDES: Guide[] = [
     linkedPalmonIds: [],
     linkedBuildingIds: [],
     linkedEventIds: [],
-    linkedTitleIds: ['title-builder-sample', 'title-scholar-sample'],
+    linkedTitleIds: ['title-architect', 'title-scientist'],
     heroImage: MEDIA_ASSETS.guildOutpost,
     images: [],
     publishedAt: '2026-11-19',
