@@ -536,6 +536,7 @@ export interface PlannerSettings {
   serverResetHourUtc: number;
   serverResetMinuteUtc: number;
   serverTimezone?: string;
+  serverTimezoneUserSet?: boolean;
   timeFormat?: '12h' | '24h';
 }
 

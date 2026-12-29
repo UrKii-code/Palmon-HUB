@@ -17,7 +17,12 @@ import {
   sortEventsChronologically,
 } from '../../lib/eventCenter';
 import { isSafeHttpsUrl } from '../../lib/googleSheetsClient';
-import { ClockFormat, getTimeZoneOffsetLabel, isValidTimeZone } from '../../lib/timeCenter';
+import {
+  ClockFormat,
+  DEFAULT_SERVER_TIMEZONE,
+  getTimeZoneOffsetLabel,
+  isValidTimeZone,
+} from '../../lib/timeCenter';
 import { cn } from '../../lib/utils';
 import { GameEvent, NavRoute } from '../../types/companion';
 import { CommunityEventForm } from '../events/CommunityEventForm';
@@ -182,7 +187,7 @@ export const EventCenterSection: React.FC<EventCenterSectionProps> = ({ onNaviga
 
   const serverTimeZone = isValidTimeZone(preferences.plannerSettings.serverTimezone)
     ? preferences.plannerSettings.serverTimezone
-    : 'UTC';
+    : DEFAULT_SERVER_TIMEZONE;
   const clockFormat: ClockFormat =
     preferences.plannerSettings.timeFormat === '12h' ? '12h' : '24h';
   const serverOffset = getTimeZoneOffsetLabel(serverTimeZone, now);

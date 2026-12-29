@@ -46,6 +46,7 @@ import {
   fetchPublicTraitsSheetData,
   parseTraitsFromSheetRows,
 } from '../lib/traitsSheetSync';
+import { DEFAULT_SERVER_TIMEZONE } from '../lib/timeCenter';
 
 const PREFS_STORAGE_KEY = 'palmon_hub_local_prefs_v1';
 
@@ -66,7 +67,7 @@ const DEFAULT_PREFERENCES: LocalPreferences = {
   plannerSettings: {
     serverResetHourUtc: 0,
     serverResetMinuteUtc: 0,
-    serverTimezone: 'UTC',
+    serverTimezone: DEFAULT_SERVER_TIMEZONE,
     timeFormat: '24h',
   },
   savedSquadSlots: [
@@ -90,6 +91,11 @@ function loadPreferences(): LocalPreferences {
       plannerSettings: {
         ...DEFAULT_PREFERENCES.plannerSettings,
         ...parsed.plannerSettings,
+        serverTimezone:
+          !parsed.plannerSettings?.serverTimezoneUserSet &&
+          (!parsed.plannerSettings?.serverTimezone || parsed.plannerSettings.serverTimezone === 'UTC')
+            ? DEFAULT_SERVER_TIMEZONE
+            : parsed.plannerSettings?.serverTimezone || DEFAULT_SERVER_TIMEZONE,
       },
       dailyChecklist:
         Array.isArray(parsed.dailyChecklist) && parsed.dailyChecklist.length > 0

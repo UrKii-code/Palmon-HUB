@@ -15,7 +15,10 @@ export interface FormattedClockSnapshot {
   utcOffsetLabel: string;
 }
 
+export const DEFAULT_SERVER_TIMEZONE = 'Etc/GMT+2';
+
 const POPULAR_SERVER_TIMEZONES: string[] = [
+  'Etc/GMT+2',
   'UTC',
   'America/Los_Angeles',
   'America/Denver',
@@ -82,8 +85,24 @@ export function getTimeZoneOffsetLabel(timeZone: string, date: Date): string {
   }
 }
 
+export function formatTimeZoneDisplayName(timeZone: string): string {
+  if (timeZone === 'UTC') return 'UTC';
+  const etcMatch = timeZone.match(/^Etc\/GMT([+-])(\d{1,2})$/);
+  if (etcMatch) {
+    const [, sign, hours] = etcMatch;
+    if (hours === '0') return 'UTC';
+    const invertedSign = sign === '+' ? '-' : '+';
+    return `UTC${invertedSign}${hours}`;
+  }
+  return timeZone.replace(/_/g, ' ');
+}
+
 export function getTimeZoneShortName(timeZone: string, date: Date): string {
   if (timeZone === 'UTC') return 'UTC';
+  const etcMatch = timeZone.match(/^Etc\/GMT([+-])(\d{1,2})$/);
+  if (etcMatch) {
+    return formatTimeZoneDisplayName(timeZone);
+  }
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone,
@@ -151,14 +170,15 @@ export function getAvailableTimeZoneOptions(referenceDate: Date = new Date()): T
     allZones = [];
   }
 
-  const combined = Array.from(new Set(['UTC', ...POPULAR_SERVER_TIMEZONES, ...allZones])).filter(
-    (tz) => isValidTimeZone(tz)
-  );
+  const combined = Array.from(
+    new Set([DEFAULT_SERVER_TIMEZONE, 'UTC', ...POPULAR_SERVER_TIMEZONES, ...allZones])
+  ).filter((tz) => isValidTimeZone(tz));
 
   return combined.map((id) => {
     const offset = getTimeZoneOffsetLabel(id, referenceDate);
-    const region = id.includes('/') ? id.split('/')[0] : 'Global';
-    const displayZone = id.replace(/_/g, ' ');
+    const isEtc = id.startsWith('Etc/GMT');
+    const region = isEtc ? 'Fixed UTC Offsets' : id.includes('/') ? id.split('/')[0] : 'Global';
+    const displayZone = formatTimeZoneDisplayName(id);
     return {
       id,
       label: `${displayZone} (${offset})`,
@@ -168,5 +188,5 @@ export function getAvailableTimeZoneOptions(referenceDate: Date = new Date()): T
 }
 
 export function getQuickServerTimeZones(): string[] {
-  return ['UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Tokyo', 'Asia/Singapore'];
+  return ['Etc/GMT+2', 'UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Tokyo', 'Asia/Singapore'];
 }

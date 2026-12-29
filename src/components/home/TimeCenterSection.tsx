@@ -4,7 +4,9 @@ import { useCompanion } from '../../context/CompanionContext';
 import { useLiveClock } from '../../hooks/useLiveClock';
 import {
   ClockFormat,
+  DEFAULT_SERVER_TIMEZONE,
   formatClockSnapshot,
+  formatTimeZoneDisplayName,
   getAvailableTimeZoneOptions,
   getDeviceTimeZone,
   getQuickServerTimeZones,
@@ -21,7 +23,7 @@ export const TimeCenterSection: React.FC = () => {
 
   const serverTimeZone = isValidTimeZone(preferences.plannerSettings.serverTimezone)
     ? preferences.plannerSettings.serverTimezone
-    : 'UTC';
+    : DEFAULT_SERVER_TIMEZONE;
 
   const clockFormat: ClockFormat =
     preferences.plannerSettings.timeFormat === '12h' ? '12h' : '24h';
@@ -53,7 +55,7 @@ export const TimeCenterSection: React.FC = () => {
 
   const handleServerTimeZoneChange = (nextZone: string) => {
     if (!isValidTimeZone(nextZone)) return;
-    updatePlannerSettings({ serverTimezone: nextZone });
+    updatePlannerSettings({ serverTimezone: nextZone, serverTimezoneUserSet: true });
   };
 
   return (
@@ -176,7 +178,7 @@ export const TimeCenterSection: React.FC = () => {
                       : 'border-[#343E37] bg-[#191F1B] text-[#A6B0A8] hover:text-[#F5F7F5]'
                   )}
                 >
-                  {zoneId.replace(/_/g, ' ')}
+                  {formatTimeZoneDisplayName(zoneId)}
                 </button>
               );
             })}
@@ -262,9 +264,10 @@ export const TimeCenterSection: React.FC = () => {
 
           <div className="pt-3 border-t border-[#343E37] flex flex-wrap items-center justify-between gap-2 text-xs text-[#A6B0A8]">
             <span className="truncate">
-              {serverClock.timeZoneId.replace(/_/g, ' ')}
+              {formatTimeZoneDisplayName(serverClock.timeZoneId)}
               {serverClock.timeZoneShortName &&
-              serverClock.timeZoneShortName !== serverClock.timeZoneId
+              serverClock.timeZoneShortName !== serverClock.timeZoneId &&
+              serverClock.timeZoneShortName !== formatTimeZoneDisplayName(serverClock.timeZoneId)
                 ? ` · ${serverClock.timeZoneShortName}`
                 : ''}
             </span>

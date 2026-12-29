@@ -21,7 +21,12 @@ import {
   ResolvedEventTemporalStatus,
   sortEventsChronologically,
 } from '../lib/eventCenter';
-import { ClockFormat, isValidTimeZone } from '../lib/timeCenter';
+import {
+  ClockFormat,
+  DEFAULT_SERVER_TIMEZONE,
+  formatTimeZoneDisplayName,
+  isValidTimeZone,
+} from '../lib/timeCenter';
 import { cn, getVerificationTextTone } from '../lib/utils';
 
 interface EventsViewProps {
@@ -46,7 +51,7 @@ export const EventsView: React.FC<EventsViewProps> = ({ onNavigate }) => {
 
   const serverTimeZone = isValidTimeZone(preferences.plannerSettings.serverTimezone)
     ? preferences.plannerSettings.serverTimezone
-    : 'UTC';
+    : DEFAULT_SERVER_TIMEZONE;
   const clockFormat: ClockFormat =
     preferences.plannerSettings.timeFormat === '12h' ? '12h' : '24h';
 
@@ -123,7 +128,7 @@ export const EventsView: React.FC<EventsViewProps> = ({ onNavigate }) => {
         <Info className="h-4 w-4 text-[#9DB8FF] shrink-0 mt-0.5" />
         <p className="text-xs text-[#A6B0A8] leading-relaxed">
           Event start/end dates vary by server cohort and are never fabricated. Times display in
-          your Time Center server timezone ({serverTimeZone.replace(/_/g, ' ')}). Templates
+          your Time Center server timezone ({formatTimeZoneDisplayName(serverTimeZone)}). Templates
           without confirmed dates display <span className="text-[#F5C76B]">Unconfirmed</span>, and
           community submissions are always labeled{' '}
           <span className="text-[#F5C76B]">Community-Added · Not Official</span>.
