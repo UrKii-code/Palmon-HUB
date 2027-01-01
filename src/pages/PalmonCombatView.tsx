@@ -174,7 +174,7 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
             </h2>
             <p className="mt-1 text-sm text-[#A6B0A8]">
               Browse S, A, B, and C rarity work and combat traits. Click any trait card to view its
-              effect, tick it as owned, and select SSR or SR Palmon to inherit it.
+              effect, tick it as owned, and choose 1 SR Palmon to inherit it.
             </p>
           </div>
         </div>

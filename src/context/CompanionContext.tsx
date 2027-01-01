@@ -415,15 +415,12 @@ export const CompanionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setPreferences((p) => {
           const currentMap = p.traitInheritPalmonMap || {};
           const currentList = currentMap[traitId] || [];
-          const exists = currentList.includes(palmonId);
-          const nextList = exists
-            ? currentList.filter((id) => id !== palmonId)
-            : [...currentList, palmonId];
+          const exists = currentList.length === 1 && currentList[0] === palmonId;
           return {
             ...p,
             traitInheritPalmonMap: {
               ...currentMap,
-              [traitId]: nextList,
+              [traitId]: exists ? [] : [palmonId],
             },
           };
         }),

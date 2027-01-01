@@ -3,7 +3,7 @@ import {
   Search,
   X,
   Check,
-  ArrowRight,
+  Pencil,
   Shield,
   Sword,
   Hammer,
@@ -18,7 +18,7 @@ import {
 } from '../../types/companion';
 import { PalmonAvatar } from '../common/PalmonAvatar';
 import { PalmonElementIcon } from './PalmonElementIcon';
-import { cn, getVerificationTextTone } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 
 interface TraitsDatabaseSectionProps {
   traits: PalmonTraitReference[];
@@ -32,32 +32,39 @@ interface TraitsDatabaseSectionProps {
 }
 
 type RarityFilter = 'All' | 'S' | 'A' | 'B' | 'C';
-type InheritRarityFilter = 'All' | 'SSR' | 'SR';
 
 const RARITY_ORDER: Record<string, number> = { S: 0, A: 1, B: 2, C: 3 };
 
 const RARITY_STYLES: Record<
   'S' | 'A' | 'B' | 'C',
-  { badge: string; activeBtn: string; label: string }
+  { badge: string; activeBtn: string; ownedGlow: string; label: string }
 > = {
   S: {
     badge: 'bg-[#ffd700]/15 text-[#ffd700] border-[#ffd700]/45',
     activeBtn: 'bg-[#ffd700] text-[#111512] border-[#ffd700]',
+    ownedGlow:
+      'border-[#ffd700]/80 shadow-[0_0_16px_rgba(255,215,0,0.32)] hover:border-[#ffd700]',
     label: 'S',
   },
   A: {
     badge: 'bg-[#7f00ff]/20 text-[#d0a6ff] border-[#9f5cff]/55',
     activeBtn: 'bg-[#7f00ff] text-[#F5F7F5] border-[#a855f7]',
+    ownedGlow:
+      'border-[#a855f7]/85 shadow-[0_0_16px_rgba(127,0,255,0.42)] hover:border-[#c084fc]',
     label: 'A',
   },
   B: {
     badge: 'bg-[#02d8e9]/15 text-[#42e6f5] border-[#02d8e9]/45',
     activeBtn: 'bg-[#02d8e9] text-[#111512] border-[#02d8e9]',
+    ownedGlow:
+      'border-[#02d8e9]/80 shadow-[0_0_16px_rgba(2,216,233,0.32)] hover:border-[#42e6f5]',
     label: 'B',
   },
   C: {
     badge: 'bg-[#898989]/20 text-[#b8b8b8] border-[#898989]/50',
     activeBtn: 'bg-[#898989] text-[#111512] border-[#898989]',
+    ownedGlow:
+      'border-[#a3a3a3]/75 shadow-[0_0_14px_rgba(137,137,137,0.28)] hover:border-[#d4d4d4]',
     label: 'C',
   },
 };
@@ -92,8 +99,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
   const [category, setCategory] = useState<'All' | TraitCategory>('All');
   const [rarity, setRarity] = useState<RarityFilter>('All');
   const [selectedTrait, setSelectedTrait] = useState<PalmonTraitReference | null>(null);
-  const [inheritSearch, setInheritSearch] = useState('');
-  const [inheritRarity, setInheritRarity] = useState<InheritRarityFilter>('All');
+  const [isEditingInherit, setIsEditingInherit] = useState(false);
 
   useEffect(() => {
     if (!selectedTrait) return;
@@ -106,25 +112,9 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
 
   const inheritablePalmon = useMemo(() => {
     return palmon
-      .filter(
-        (p) =>
-          p.verificationStatus !== 'Sample Content' &&
-          (p.rarity === 'SSR' || p.rarity === 'SR')
-      )
-      .sort((a, b) => {
-        if (a.rarity !== b.rarity) return a.rarity === 'SSR' ? -1 : 1;
-        return a.name.localeCompare(b.name);
-      });
+      .filter((p) => p.verificationStatus !== 'Sample Content' && p.rarity === 'SR')
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [palmon]);
-
-  const filteredInheritOptions = useMemo(() => {
-    const q = inheritSearch.trim().toLowerCase();
-    return inheritablePalmon.filter((p) => {
-      if (inheritRarity !== 'All' && p.rarity !== inheritRarity) return false;
-      if (!q) return true;
-      return `${p.name} ${p.element} ${p.rarity}`.toLowerCase().includes(q);
-    });
-  }, [inheritablePalmon, inheritRarity, inheritSearch]);
 
   const categoryOptions = useMemo<Array<'All' | TraitCategory>>(() => {
     const present = new Set(traits.map((t) => t.category));
@@ -174,16 +164,18 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
   };
 
   const openTraitDetails = (trait: PalmonTraitReference) => {
-    setInheritSearch('');
-    setInheritRarity('All');
+    const existingIds = traitInheritPalmonMap[trait.id] || [];
+    const hasValidPick = existingIds.some((id) => inheritablePalmon.some((p) => p.id === id));
+    setIsEditingInherit(!hasValidPick);
     setSelectedTrait(trait);
   };
 
   const selectedOwned = selectedTrait ? ownedTraitIds.includes(selectedTrait.id) : false;
   const selectedInheritIds = selectedTrait ? traitInheritPalmonMap[selectedTrait.id] || [] : [];
-  const selectedInheritPalmon = selectedInheritIds
-    .map((id) => inheritablePalmon.find((p) => p.id === id))
-    .filter((p): p is PalmonEntry => Boolean(p));
+  const selectedInheritPalmon =
+    selectedInheritIds
+      .map((id) => inheritablePalmon.find((p) => p.id === id))
+      .find((p): p is PalmonEntry => Boolean(p)) || null;
 
   const selectedStyle = selectedTrait?.rarity ? RARITY_STYLES[selectedTrait.rarity] : null;
   const selectedIsWork = selectedTrait?.category === 'Worker & Camp Traits';
@@ -282,16 +274,24 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {filteredTraits.map((tr) => {
             const rStyle = tr.rarity ? RARITY_STYLES[tr.rarity] : null;
+            const isOwned = ownedTraitIds.includes(tr.id);
+            const inheritedUnit =
+              (traitInheritPalmonMap[tr.id] || [])
+                .map((id) => inheritablePalmon.find((p) => p.id === id))
+                .find((p): p is PalmonEntry => Boolean(p)) || null;
+
             return (
               <button
                 key={tr.id}
                 type="button"
                 onClick={() => openTraitDetails(tr)}
                 className={cn(
-                  'group flex items-center gap-2.5 rounded-2xl border bg-[#202923] px-3.5 py-3 text-left transition-colors min-h-[58px] focus-visible:outline-2 focus-visible:outline-[#9DB8FF]',
-                  tr.isNegative
-                    ? 'border-[#898989]/35 hover:border-[#898989]/70'
-                    : 'border-[#343E37] hover:border-[#9DB8FF]/60'
+                  'group flex items-center gap-2.5 rounded-2xl border bg-[#202923] px-3.5 py-3 text-left transition-all min-h-[58px] focus-visible:outline-2 focus-visible:outline-[#9DB8FF]',
+                  isOwned && rStyle
+                    ? rStyle.ownedGlow
+                    : tr.isNegative
+                      ? 'border-[#898989]/35 hover:border-[#898989]/70'
+                      : 'border-[#343E37] hover:border-[#9DB8FF]/60'
                 )}
               >
                 {tr.rarity && rStyle ? (
@@ -309,9 +309,22 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                     <TraitIcon iconName={tr.iconName} />
                   </div>
                 )}
-                <span className="text-sm font-semibold text-[#F5F7F5] leading-tight group-hover:text-[#9DB8FF] transition-colors line-clamp-2">
+
+                <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F7F5] leading-tight group-hover:text-[#9DB8FF] transition-colors line-clamp-2">
                   {tr.name}
                 </span>
+
+                {inheritedUnit && (
+                  <span title={`Held by ${inheritedUnit.name}`} className="shrink-0 ml-1">
+                    <PalmonAvatar
+                      name={inheritedUnit.name}
+                      element={inheritedUnit.element}
+                      imageUrl={inheritedUnit.imageUrl}
+                      size="sm"
+                      className="h-7 w-7 rounded-lg"
+                    />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -426,20 +439,41 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
               )}
             </label>
 
-            {/* Palmon Inherit (SSR & SR Picker) */}
+            {/* Palmon Inherit (SR Only, Single Select) */}
             <div className="rounded-xl border border-[#343E37] bg-[#111512] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-[#F5F7F5]">
-                    Palmon Inherit (SSR &amp; SR)
+                    Palmon Inherit (SR Only)
                   </p>
                   <p className="text-[11px] text-[#A6B0A8] mt-0.5">
-                    Choose SSR or SR Palmon to inherit this trait.
+                    {selectedInheritPalmon && !isEditingInherit
+                      ? 'Assigned SR Palmon for this trait.'
+                      : 'Choose 1 SR Palmon to inherit this trait.'}
                   </p>
                 </div>
-                <span className="text-[11px] font-semibold text-[#78E39B] tabular-nums">
-                  {selectedInheritPalmon.length} selected
-                </span>
+
+                {selectedInheritPalmon && isEditingInherit && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onToggleTraitInheritPalmon(selectedTrait.id, selectedInheritPalmon.id);
+                        setIsEditingInherit(true);
+                      }}
+                      className="text-[11px] font-medium text-red-300 hover:underline"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingInherit(false)}
+                      className="text-[11px] font-medium text-[#A6B0A8] hover:text-[#F5F7F5]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
 
               {selectedTrait.palmonInherit && (
@@ -448,84 +482,59 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                 </p>
               )}
 
-              {/* Selected chips */}
-              {selectedInheritPalmon.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pb-1">
-                  {selectedInheritPalmon.map((unit) => (
-                    <button
-                      key={unit.id}
-                      type="button"
-                      onClick={() => onToggleTraitInheritPalmon(selectedTrait.id, unit.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#78E39B]/45 bg-[#202923] pl-1.5 pr-2 py-1 text-xs text-[#F5F7F5] hover:border-red-400/60 transition-colors"
-                    >
-                      <PalmonAvatar
-                        name={unit.name}
-                        element={unit.element}
-                        imageUrl={unit.imageUrl}
-                        size="sm"
-                      />
-                      <span className="font-medium">{unit.name}</span>
-                      <span
-                        className={cn(
-                          'text-[10px] font-bold',
-                          unit.rarity === 'SSR' ? 'text-[#F5C76B]' : 'text-[#9DB8FF]'
-                        )}
-                      >
-                        {unit.rarity}
-                      </span>
-                      <X className="h-3 w-3 text-[#A6B0A8]" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              {/* Chosen SR Palmon Card (shown when picked & not editing) */}
+              {selectedInheritPalmon && !isEditingInherit ? (
+                <div className="rounded-xl border border-[#78E39B]/45 bg-[#202923] p-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <PalmonAvatar
+                      name={selectedInheritPalmon.name}
+                      element={selectedInheritPalmon.element}
+                      imageUrl={selectedInheritPalmon.imageUrl}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#F5F7F5] truncate">
+                        {selectedInheritPalmon.name}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-xs text-[#A6B0A8] mt-0.5">
+                        <PalmonElementIcon element={selectedInheritPalmon.element} />
+                        <span>{selectedInheritPalmon.element}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-bold text-[#9DB8FF]">SR</span>
+                      </div>
+                    </div>
+                  </div>
 
-              {/* Picker Search + SSR/SR Filter */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#A6B0A8]" />
-                  <input
-                    type="search"
-                    value={inheritSearch}
-                    onChange={(e) => setInheritSearch(e.target.value)}
-                    placeholder="Find SSR or SR Palmon..."
-                    aria-label="Search SSR or SR Palmon to inherit"
-                    className="w-full min-h-[36px] rounded-lg border border-[#343E37] bg-[#191F1B] pl-8 pr-3 text-xs text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:border-[#78E39B] focus:outline-none"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingInherit(true)}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-[#343E37] bg-[#191F1B] px-3 text-xs font-semibold text-[#F5F7F5] hover:border-[#9DB8FF]/60 hover:text-[#9DB8FF] transition-colors shrink-0"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
                 </div>
-                <div className="flex items-center gap-1" role="group" aria-label="Filter Palmon rarity">
-                  {(['All', 'SSR', 'SR'] as InheritRarityFilter[]).map((rf) => (
-                    <button
-                      key={rf}
-                      type="button"
-                      onClick={() => setInheritRarity(rf)}
-                      className={cn(
-                        'min-h-[36px] px-2.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0',
-                        inheritRarity === rf
-                          ? 'bg-[#78E39B] text-[#111512] border-[#78E39B]'
-                          : 'bg-[#191F1B] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
-                      )}
-                    >
-                      {rf}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* SSR & SR Palmon List */}
-              {filteredInheritOptions.length === 0 ? (
-                <p className="text-xs text-[#A6B0A8] py-4 text-center">
-                  No SSR or SR Palmon match your search.
-                </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
-                  {filteredInheritOptions.map((unit) => {
-                    const checked = selectedInheritIds.includes(unit.id);
+                /* SR Palmon Selection Grid */
+                <div
+                  role="radiogroup"
+                  aria-label="Choose 1 SR Palmon to inherit this trait"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-1.5"
+                >
+                  {inheritablePalmon.map((unit) => {
+                    const checked = selectedInheritPalmon?.id === unit.id;
                     return (
                       <button
                         key={unit.id}
                         type="button"
-                        onClick={() => onToggleTraitInheritPalmon(selectedTrait.id, unit.id)}
-                        aria-pressed={checked}
+                        role="radio"
+                        aria-checked={checked}
+                        onClick={() => {
+                          if (!checked) {
+                            onToggleTraitInheritPalmon(selectedTrait.id, unit.id);
+                          }
+                          setIsEditingInherit(false);
+                        }}
                         className={cn(
                           'flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors',
                           checked
@@ -546,14 +555,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                             </p>
                             <div className="flex items-center gap-1 text-[10px] text-[#A6B0A8]">
                               <PalmonElementIcon element={unit.element} />
-                              <span
-                                className={cn(
-                                  'font-bold',
-                                  unit.rarity === 'SSR' ? 'text-[#F5C76B]' : 'text-[#9DB8FF]'
-                                )}
-                              >
-                                {unit.rarity}
-                              </span>
+                              <span className="font-bold text-[#9DB8FF]">SR</span>
                             </div>
                           </div>
                         </div>
@@ -574,37 +576,6 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                   })}
                 </div>
               )}
-            </div>
-
-            {/* Footer / Actions */}
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#343E37]">
-              <div className="flex items-center gap-3 min-w-0 text-[11px]">
-                <span className={cn('truncate', getVerificationTextTone(selectedTrait.verificationStatus))}>
-                  {selectedTrait.source}
-                </span>
-                {selectedTrait.linkedGuideId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const gid = selectedTrait.linkedGuideId!;
-                      setSelectedTrait(null);
-                      onNavigate('guide-detail', gid);
-                    }}
-                    className="inline-flex items-center gap-1 font-semibold text-[#78E39B] hover:underline shrink-0"
-                  >
-                    <span>Guide</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedTrait(null)}
-                className="min-h-[38px] rounded-xl bg-[#78E39B] px-4 text-xs font-semibold text-[#111512] hover:bg-[#66d48a] shrink-0"
-              >
-                Close
-              </button>
             </div>
           </div>
         </div>
