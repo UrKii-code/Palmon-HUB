@@ -31,38 +31,32 @@ interface TraitsDatabaseSectionProps {
   onNavigate: (route: NavRoute, id?: string) => void;
 }
 
-type RarityFilter = 'All' | 'S' | 'A' | 'B' | 'C';
-
 const RARITY_ORDER: Record<string, number> = { S: 0, A: 1, B: 2, C: 3 };
 
 const RARITY_STYLES: Record<
   'S' | 'A' | 'B' | 'C',
-  { badge: string; activeBtn: string; ownedGlow: string; label: string }
+  { badge: string; ownedGlow: string; label: string }
 > = {
   S: {
     badge: 'bg-[#ffd700]/15 text-[#ffd700] border-[#ffd700]/45',
-    activeBtn: 'bg-[#ffd700] text-[#111512] border-[#ffd700]',
     ownedGlow:
       'border-[#ffd700]/80 shadow-[0_0_16px_rgba(255,215,0,0.32)] hover:border-[#ffd700]',
     label: 'S',
   },
   A: {
     badge: 'bg-[#7f00ff]/20 text-[#d0a6ff] border-[#9f5cff]/55',
-    activeBtn: 'bg-[#7f00ff] text-[#F5F7F5] border-[#a855f7]',
     ownedGlow:
       'border-[#a855f7]/85 shadow-[0_0_16px_rgba(127,0,255,0.42)] hover:border-[#c084fc]',
     label: 'A',
   },
   B: {
     badge: 'bg-[#02d8e9]/15 text-[#42e6f5] border-[#02d8e9]/45',
-    activeBtn: 'bg-[#02d8e9] text-[#111512] border-[#02d8e9]',
     ownedGlow:
       'border-[#02d8e9]/80 shadow-[0_0_16px_rgba(2,216,233,0.32)] hover:border-[#42e6f5]',
     label: 'B',
   },
   C: {
     badge: 'bg-[#898989]/20 text-[#b8b8b8] border-[#898989]/50',
-    activeBtn: 'bg-[#898989] text-[#111512] border-[#898989]',
     ownedGlow:
       'border-[#a3a3a3]/75 shadow-[0_0_14px_rgba(137,137,137,0.28)] hover:border-[#d4d4d4]',
     label: 'C',
@@ -97,7 +91,6 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<'All' | TraitCategory>('All');
-  const [rarity, setRarity] = useState<RarityFilter>('All');
   const [selectedTrait, setSelectedTrait] = useState<PalmonTraitReference | null>(null);
   const [isEditingInherit, setIsEditingInherit] = useState(false);
 
@@ -116,7 +109,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [palmon]);
 
-  const categoryOptions = useMemo<Array<'All' | TraitCategory>>(() => {
+  const categoryOptions = useMemo<TraitCategory[]>(() => {
     const present = new Set(traits.map((t) => t.category));
     const ordered: TraitCategory[] = [
       'Worker & Camp Traits',
@@ -124,7 +117,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
       'Row Passives',
       'Element & Synergy',
     ];
-    return ['All', ...ordered.filter((c) => present.has(c))];
+    return ordered.filter((c) => present.has(c));
   }, [traits]);
 
   const filteredTraits = useMemo(() => {
@@ -135,7 +128,6 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
     return traits
       .filter((tr) => {
         if (category !== 'All' && tr.category !== category) return false;
-        if (rarity !== 'All' && tr.rarity !== rarity) return false;
         if (!q) return true;
         return [
           tr.name,
@@ -155,7 +147,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
         if (ra !== rb) return ra - rb;
         return (sheetOrder.get(a.id) ?? 0) - (sheetOrder.get(b.id) ?? 0);
       });
-  }, [traits, category, rarity, query]);
+  }, [traits, category, query]);
 
   const groupedTraits = useMemo(() => {
     const tiers: Array<'S' | 'A' | 'B' | 'C'> = ['S', 'A', 'B', 'C'];
@@ -176,12 +168,11 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
     return groups;
   }, [filteredTraits]);
 
-  const hasFilters = query.trim() !== '' || category !== 'All' || rarity !== 'All';
+  const hasFilters = query.trim() !== '' || category !== 'All';
 
   const resetFilters = () => {
     setQuery('');
     setCategory('All');
-    setRarity('All');
   };
 
   const openTraitDetails = (trait: PalmonTraitReference) => {
@@ -203,66 +194,41 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Search, Category & Rarity Filters */}
+      {/* Search & Category Filters */}
       <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A6B0A8]" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search traits or effects..."
-              aria-label="Search Palmon traits"
-              className="w-full min-h-[42px] rounded-xl border border-[#343E37] bg-[#111512] pl-10 pr-4 text-sm text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:border-[#9DB8FF] focus:outline-none"
-            />
-          </div>
-
-          <div
-            className="grid grid-cols-5 gap-1.5 sm:flex sm:items-center sm:gap-1.5"
-            role="group"
-            aria-label="Filter by rarity"
-          >
-            {(['All', 'S', 'A', 'B', 'C'] as RarityFilter[]).map((r) => {
-              const active = rarity === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRarity(r)}
-                  className={cn(
-                    'min-h-[42px] sm:min-w-[40px] px-2.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0 flex items-center justify-center',
-                    active
-                      ? r === 'All'
-                        ? 'bg-[#9DB8FF] text-[#111512] border-[#9DB8FF]'
-                        : RARITY_STYLES[r].activeBtn
-                      : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
-                  )}
-                >
-                  {r}
-                </button>
-              );
-            })}
-          </div>
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A6B0A8]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search traits or effects..."
+            aria-label="Search Palmon traits"
+            className="w-full min-h-[42px] rounded-xl border border-[#343E37] bg-[#111512] pl-10 pr-4 text-sm text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:border-[#9DB8FF] focus:outline-none"
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            {categoryOptions.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={cn(
-                  'min-h-[36px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0',
-                  category === cat
-                    ? 'bg-[#78E39B] text-[#111512] border-[#78E39B]'
-                    : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
-                )}
-              >
-                {cat === 'Worker & Camp Traits' ? 'Work' : cat === 'Combat Traits' ? 'Combat' : cat}
-              </button>
-            ))}
+            {categoryOptions.map((cat) => {
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategory(active ? 'All' : cat)}
+                  className={cn(
+                    'min-h-[36px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0',
+                    active
+                      ? 'bg-[#78E39B] text-[#111512] border-[#78E39B]'
+                      : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
+                  )}
+                >
+                  {cat === 'Worker & Camp Traits' ? 'Work' : cat === 'Combat Traits' ? 'Combat' : cat}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-3 text-xs">

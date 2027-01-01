@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Trophy,
@@ -55,6 +55,18 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
+  const hasMountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [section, selectedPalmon]);
+
   useEffect(() => {
     if (!initialPalmonId) return;
     const match = palmon.find((p) => p.id === initialPalmonId);
@@ -82,7 +94,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
   const openPalmonProfile = (unit: PalmonEntry, originSection?: PalmonSectionView) => {
     setReturnSection(originSection ?? section);
     setSelectedPalmon(unit);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleToggleOwned = (id: string) => {
@@ -134,7 +145,6 @@ export const PalmonCombatView: React.FC<PalmonCombatViewProps> = ({
         onOpenTeamSynergy={() => {
           setSelectedPalmon(null);
           setSection('team-synergy');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onNavigate={onNavigate}
       />
