@@ -152,7 +152,7 @@ export async function fetchOfficialNewsFeed(signal?: AbortSignal): Promise<{
     (s) => `${s.shortLabel}: ${s.statusNote}`
   );
 
-  const response = await fetch('/news.json', { cache: 'no-store', signal });
+  const response = await fetch(`${import.meta.env.BASE_URL}news.json`, { cache: 'no-store', signal });
   if (!response.ok) {
     throw new Error(`News feed returned status ${response.status}`);
   }
