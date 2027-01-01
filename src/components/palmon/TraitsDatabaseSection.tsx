@@ -129,6 +129,9 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
 
   const filteredTraits = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const sheetOrder = new Map<string, number>();
+    traits.forEach((tr, idx) => sheetOrder.set(tr.id, idx));
+
     return traits
       .filter((tr) => {
         if (category !== 'All' && tr.category !== category) return false;
@@ -150,10 +153,28 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
         const ra = a.rarity ? RARITY_ORDER[a.rarity] ?? 99 : 99;
         const rb = b.rarity ? RARITY_ORDER[b.rarity] ?? 99 : 99;
         if (ra !== rb) return ra - rb;
-        if (a.category !== b.category) return a.category.localeCompare(b.category);
-        return a.name.localeCompare(b.name);
+        return (sheetOrder.get(a.id) ?? 0) - (sheetOrder.get(b.id) ?? 0);
       });
   }, [traits, category, rarity, query]);
+
+  const groupedTraits = useMemo(() => {
+    const tiers: Array<'S' | 'A' | 'B' | 'C'> = ['S', 'A', 'B', 'C'];
+    const groups: Array<{ key: string; rarity: 'S' | 'A' | 'B' | 'C' | null; items: PalmonTraitReference[] }> = [];
+
+    for (const tier of tiers) {
+      const items = filteredTraits.filter((tr) => tr.rarity === tier);
+      if (items.length > 0) {
+        groups.push({ key: tier, rarity: tier, items });
+      }
+    }
+
+    const otherItems = filteredTraits.filter((tr) => !tr.rarity);
+    if (otherItems.length > 0) {
+      groups.push({ key: 'Other', rarity: null, items: otherItems });
+    }
+
+    return groups;
+  }, [filteredTraits]);
 
   const hasFilters = query.trim() !== '' || category !== 'All' || rarity !== 'All';
 
@@ -183,21 +204,25 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
   return (
     <div className="space-y-5">
       {/* Search, Category & Rarity Filters */}
-      <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
+      <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-3 sm:p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A6B0A8]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search traits by name, effect, or category..."
+              placeholder="Search traits or effects..."
               aria-label="Search Palmon traits"
               className="w-full min-h-[42px] rounded-xl border border-[#343E37] bg-[#111512] pl-10 pr-4 text-sm text-[#F5F7F5] placeholder-[#A6B0A8]/70 focus:border-[#9DB8FF] focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center gap-1.5" role="group" aria-label="Filter by rarity">
+          <div
+            className="grid grid-cols-5 gap-1.5 sm:flex sm:items-center sm:gap-1.5"
+            role="group"
+            aria-label="Filter by rarity"
+          >
             {(['All', 'S', 'A', 'B', 'C'] as RarityFilter[]).map((r) => {
               const active = rarity === r;
               return (
@@ -206,7 +231,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                   type="button"
                   onClick={() => setRarity(r)}
                   className={cn(
-                    'min-h-[42px] min-w-[40px] px-2.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0',
+                    'min-h-[42px] sm:min-w-[40px] px-2.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0 flex items-center justify-center',
                     active
                       ? r === 'All'
                         ? 'bg-[#9DB8FF] text-[#111512] border-[#9DB8FF]'
@@ -221,7 +246,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {categoryOptions.map((cat) => (
               <button
@@ -229,7 +254,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
                 type="button"
                 onClick={() => setCategory(cat)}
                 className={cn(
-                  'min-h-[34px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0',
+                  'min-h-[36px] px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0',
                   category === cat
                     ? 'bg-[#78E39B] text-[#111512] border-[#78E39B]'
                     : 'bg-[#111512] text-[#A6B0A8] border-[#343E37] hover:text-[#F5F7F5]'
@@ -258,7 +283,7 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
         </div>
       </div>
 
-      {/* Trait Cards — Rarity & Name Only */}
+      {/* Trait Cards — Grouped S, A, B, C in Spreadsheet Order */}
       {filteredTraits.length === 0 ? (
         <div className="rounded-2xl border border-[#343E37] bg-[#191F1B] p-10 text-center space-y-3">
           <p className="text-base font-semibold text-[#F5F7F5]">No traits match your filter</p>
@@ -271,61 +296,91 @@ export const TraitsDatabaseSection: React.FC<TraitsDatabaseSectionProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {filteredTraits.map((tr) => {
-            const rStyle = tr.rarity ? RARITY_STYLES[tr.rarity] : null;
-            const isOwned = ownedTraitIds.includes(tr.id);
-            const inheritedUnit =
-              (traitInheritPalmonMap[tr.id] || [])
-                .map((id) => inheritablePalmon.find((p) => p.id === id))
-                .find((p): p is PalmonEntry => Boolean(p)) || null;
-
+        <div className="space-y-6">
+          {groupedTraits.map((group) => {
+            const groupStyle = group.rarity ? RARITY_STYLES[group.rarity] : null;
             return (
-              <button
-                key={tr.id}
-                type="button"
-                onClick={() => openTraitDetails(tr)}
-                className={cn(
-                  'group flex items-center gap-2.5 rounded-2xl border bg-[#202923] px-3.5 py-3 text-left transition-all min-h-[58px] focus-visible:outline-2 focus-visible:outline-[#9DB8FF]',
-                  isOwned && rStyle
-                    ? rStyle.ownedGlow
-                    : tr.isNegative
-                      ? 'border-[#898989]/35 hover:border-[#898989]/70'
-                      : 'border-[#343E37] hover:border-[#9DB8FF]/60'
-                )}
-              >
-                {tr.rarity && rStyle ? (
-                  <span
-                    aria-label={`Rarity ${tr.rarity}`}
-                    className={cn(
-                      'h-8 w-8 rounded-lg border font-display text-sm font-bold flex items-center justify-center shrink-0',
-                      rStyle.badge
+              <section key={group.key} className="space-y-3">
+                <div className="flex items-center justify-between gap-2 border-b border-[#343E37] pb-2">
+                  <div className="flex items-center gap-2">
+                    {groupStyle && (
+                      <span
+                        className={cn(
+                          'h-6 w-6 rounded-md border font-display text-xs font-bold flex items-center justify-center shrink-0',
+                          groupStyle.badge
+                        )}
+                      >
+                        {groupStyle.label}
+                      </span>
                     )}
-                  >
-                    {rStyle.label}
-                  </span>
-                ) : (
-                  <div className="h-8 w-8 rounded-lg border border-[#343E37] bg-[#191F1B] flex items-center justify-center shrink-0">
-                    <TraitIcon iconName={tr.iconName} />
+                    <h3 className="font-display text-sm font-bold text-[#F5F7F5]">
+                      {group.rarity ? `${group.rarity} Rarity` : 'Other Traits'}
+                    </h3>
                   </div>
-                )}
-
-                <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F7F5] leading-tight group-hover:text-[#9DB8FF] transition-colors line-clamp-2">
-                  {tr.name}
-                </span>
-
-                {inheritedUnit && (
-                  <span title={`Held by ${inheritedUnit.name}`} className="shrink-0 ml-1">
-                    <PalmonAvatar
-                      name={inheritedUnit.name}
-                      element={inheritedUnit.element}
-                      imageUrl={inheritedUnit.imageUrl}
-                      size="sm"
-                      className="h-7 w-7 rounded-lg"
-                    />
+                  <span className="text-xs text-[#A6B0A8] tabular-nums">
+                    {group.items.length} {group.items.length === 1 ? 'trait' : 'traits'}
                   </span>
-                )}
-              </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+                  {group.items.map((tr) => {
+                    const rStyle = tr.rarity ? RARITY_STYLES[tr.rarity] : null;
+                    const isOwned = ownedTraitIds.includes(tr.id);
+                    const inheritedUnit =
+                      (traitInheritPalmonMap[tr.id] || [])
+                        .map((id) => inheritablePalmon.find((p) => p.id === id))
+                        .find((p): p is PalmonEntry => Boolean(p)) || null;
+
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => openTraitDetails(tr)}
+                        className={cn(
+                          'group flex items-center gap-3 rounded-2xl border bg-[#202923] px-3.5 py-3 text-left transition-all min-h-[58px] w-full focus-visible:outline-2 focus-visible:outline-[#9DB8FF]',
+                          isOwned && rStyle
+                            ? rStyle.ownedGlow
+                            : tr.isNegative
+                              ? 'border-[#898989]/35 hover:border-[#898989]/70'
+                              : 'border-[#343E37] hover:border-[#9DB8FF]/60'
+                        )}
+                      >
+                        {tr.rarity && rStyle ? (
+                          <span
+                            aria-label={`Rarity ${tr.rarity}`}
+                            className={cn(
+                              'h-8 w-8 rounded-lg border font-display text-sm font-bold flex items-center justify-center shrink-0',
+                              rStyle.badge
+                            )}
+                          >
+                            {rStyle.label}
+                          </span>
+                        ) : (
+                          <div className="h-8 w-8 rounded-lg border border-[#343E37] bg-[#191F1B] flex items-center justify-center shrink-0">
+                            <TraitIcon iconName={tr.iconName} />
+                          </div>
+                        )}
+
+                        <span className="min-w-0 flex-1 text-sm font-semibold text-[#F5F7F5] leading-snug group-hover:text-[#9DB8FF] transition-colors">
+                          {tr.name}
+                        </span>
+
+                        {inheritedUnit && (
+                          <span title={`Held by ${inheritedUnit.name}`} className="shrink-0 ml-1">
+                            <PalmonAvatar
+                              name={inheritedUnit.name}
+                              element={inheritedUnit.element}
+                              imageUrl={inheritedUnit.imageUrl}
+                              size="sm"
+                              className="h-8 w-8 sm:h-7 sm:w-7 rounded-lg"
+                            />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
